@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>有个性的汉字</title>
+<meta name="claude:search" content="一个用程序写手写汉字的网页。输入汉字后，页面用开源笔画数据加随机变化和毛笔笔压模型把字写出来，同一个字每写一遍都略有不同。可以调潦草度、倾斜、笔压和速度，也能调左右、上下结构的比例、部件松紧和高低，还有整幅模式把一首诗竖排成一幅字，带落款和印章，换一个人的写字习惯，看逐笔书写动画，并把结果存成图片。看起来像白纸上的墨迹手写，类似书法或手写字生成器。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14110e);--ink:light-dark(#151311,#ece6dc);--soft:light-dark(#5d5850,#a69f93);--line:light-dark(#e4e0d8,#35302a);--panel:light-dark(#f3f1ec,#1e1a16);--red:#c8321f;--paper:#fdfcf8;--paperline:#ece7dc}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+header,main,footer{max-width:1100px;margin:0 auto;padding:0 16px}
+header{padding-top:22px;display:flex;gap:14px;align-items:center}
+.seal{flex:none;width:46px;height:46px;background:var(--red);color:#fff;border-radius:6px;display:grid;place-items:center;font:700 20px/1 "Noto Serif SC",serif;letter-spacing:-1px}
+h1{margin:0;font:700 clamp(28px,6vw,44px)/1.05 "Noto Serif SC","Songti SC",serif}
+header p{margin:4px 0 0;color:var(--soft);font-size:15px}
+.entry{display:flex;gap:8px;margin:18px 0 12px;flex-wrap:wrap}
+.entry input{flex:1 1 200px;font:600 22px/1.2 "Noto Serif SC","Songti SC",serif;padding:10px 12px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink)}
+button{font:600 16px/1 inherit;font-family:inherit;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.main{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.5}
+#sheets{display:grid;gap:12px}
+.sheet{background:var(--paper);border-radius:6px;padding:10px 10px 6px;box-shadow:0 1px 0 var(--paperline),0 0 0 1px var(--paperline)}
+.sheet .lab{font-size:13px;color:#8b8478;margin:0 0 2px 2px}
+.row{display:flex;flex-wrap:wrap}
+.row canvas{display:block}
+.miss{display:grid;place-items:center;color:#b5ad9f;font:28px/1 serif;border:1px dashed #d4cdbf;border-radius:4px;margin:3px}
+.mode{display:flex;gap:8px;margin-top:16px}.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.entry textarea{flex:1 1 240px;font:600 20px/1.4 "Noto Serif SC","Songti SC",serif;padding:10px 12px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
+.sign{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 8px}.sign label{display:flex;align-items:center;gap:6px;font-size:15px}.sign input{font:16px inherit;font-family:inherit;width:9em;min-height:44px;padding:0 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#sheetwrap{background:var(--paper);border-radius:6px;box-shadow:0 0 0 1px var(--paperline);max-width:720px;margin:0 auto}#sheet{display:block;width:100%}
+[hidden]{display:none!important}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tools label{display:flex;align-items:center;gap:6px;font-size:15px}
+select{font:16px inherit;font-family:inherit;min-height:44px;padding:0 8px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+#status{color:var(--soft);font-size:14px;min-height:1.4em;margin:4px 0}
+.hand{background:var(--panel);border-radius:10px;padding:14px 14px 6px;margin:8px 0 18px}
+.hand h3{margin:14px 0 2px;font:700 17px/1.2 "Noto Serif SC",serif}.note{margin:0 0 6px;color:var(--soft);font-size:14px}
+.hand h2{margin:0 0 2px;font:700 20px/1.2 "Noto Serif SC",serif}
+#who{margin:0 0 10px;color:var(--soft);font-size:15px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 24px}
+@media(min-width:700px){.sl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.sl label{display:block;padding:4px 0}
+.sl .t{display:flex;justify-content:space-between;font-size:15px}
+.sl .t span:last-child{color:var(--soft);font-size:13px}
+input[type=range]{width:100%;height:36px;accent-color:var(--red)}
+.pen{display:flex;gap:8px;align-items:center;margin:6px 0 10px;flex-wrap:wrap}
+.pen button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+footer{color:var(--soft);font-size:13px;padding-bottom:30px;border-top:1px solid var(--line);padding-top:12px}
+footer a{color:inherit}
+#shot{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:5;gap:12px}
+#shot.on{display:flex}
+#shot img{max-width:100%;max-height:75vh;border-radius:6px;background:#fff}
+#shot p{color:#fff;margin:0;text-align:center}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="seal" aria-hidden="true">个性</div>
+  <div>
+    <h1>有个性的汉字</h1>
+    <p>同一个字，每写一遍都不完全一样。下面的滑块就是这个人的写字习惯。</p>
+  </div>
+</header>
+<main id="main">
+  <div class="mode" role="group" aria-label="模式">
+    <button id="mSingle" type="button" aria-pressed="true">单字对比</button>
+    <button id="mSheet" type="button" aria-pressed="false">整幅</button>
+  </div>
+  <form class="entry" id="form">
+    <input id="txt" maxlength="24" value="春风十里" aria-label="要写的字" autocomplete="off">
+    <textarea id="poem" rows="3" maxlength="120" aria-label="要写成一幅的诗或句子" hidden>床前明月光，疑是地上霜。举头望明月，低头思故乡。</textarea>
+    <button class="main" id="again" type="submit">再写一遍</button>
+  </form>
+  <div class="sign" id="signrow" hidden>
+    <label>落款 <input id="sign" maxlength="12" value="冬夜试笔" autocomplete="off"></label>
+    <label>印章 <input id="seal" maxlength="4" value="个性" autocomplete="off"></label>
+  </div>
+  <div id="status">正在准备笔画数据…</div>
+  <div id="sheets"></div>
+  <div id="sheetwrap" hidden><canvas id="sheet" role="img" aria-label="整幅书法"></canvas></div>
+  <div class="tools">
+    <button id="anim" type="button">看它一笔一笔写</button>
+    <button id="save" type="button">存成图片</button>
+    <label id="nlab">写几遍
+      <select id="n"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option></select>
+    </label>
+  </div>
+
+  <section class="hand">
+    <h2>这个人的写字习惯</h2>
+    <p id="who"></p>
+    <div class="pen" role="group" aria-label="用什么笔">
+      <button id="brush" type="button" aria-pressed="true">毛笔</button>
+      <button id="pen" type="button" aria-pressed="false">钢笔</button>
+      <button id="newhand" type="button">换一个人</button>
+    </div>
+    <div class="sl" id="sliders"></div>
+    <h3>字的结构</h3>
+    <p class="note">页面会按笔顺自动把字拆成左右或上下两块（能拆成三块的也会再拆）。包围结构的字，比如“国”“这”，不拆。</p>
+    <div class="sl" id="sliders2"></div>
+    <div id="zf" hidden>
+    <h3>章法（整幅）</h3>
+    <p class="note">各列按字的高矮自然往下排，不对成格子；笔画多的字写大写细，笔画少的写小写重，相邻字大小错开；蘸一次墨写几个字，墨色由浓到枯；相邻两列互相避让、穿插；一列的中线轻轻摆动，相邻字重心接得上；写快时字与字之间会有牵丝连带。</p>
+    <div class="sl" id="sliders3"></div>
+    </div>
+  </section>
+</main>
+<footer>
+  <p>怎么写出来的：每个字取它的笔画中线，先按笔顺把字拆成左右或上下几块，按结构滑块调各块的大小、间距和高低，再按书法结字的规律变化：找出主笔写得更长更重，其余笔画让着它，中宫收紧、外围舒展，几道横画不等长、不平行，几道竖画有长短、有向背（“结字变化”滑块控制多少）；然后按这个人的习惯整体调形（比如横画往右上扬、字形偏窄），每写一遍再给整字、每一笔、每个点加一点平滑的随机偏移，最后按笔法来写：先认出每一笔是横、竖、撇、捺、点、提、钩还是带折的笔画，横竖起笔先藏锋（笔尖从左上落下再向右下按），行笔略提，转折处顿笔，横画和垂露竖收笔回锋，悬针、撇、提、钩出锋，捺画由轻到重、捺脚再出锋；笔头是略扁的斜椭圆，所以横细竖粗，侧锋越多越明显；墨落纸上会轻轻洇开；写快了外侧笔毛先干，出现飞白和连笔。</p>
+  <p>整幅模式：竖排从右到左，每列按字的实际高矮往下排，不横向对齐，所以各列字数可以不同；先算每个字的墨量，笔画多的写大写细、笔画少的写小写重，相邻两字大小错开，字的欹侧左右交替、互相扶正；蘸一次墨写几个字，先浓后淡、越写越枯，再蘸；相邻两列靠得比字宽还近，每个字按每一高度上右边一列的笔画边缘左右让位，有空处就往里靠，互相穿插；每列中线按平滑曲线轻轻摆动，字按墨色重心对齐；每隔几个字安排一处轻重对比；写快时上一字的收笔牵丝连到下一字的起笔；最后落款、盖印：最后一列较短时，落款写在它下面的空处；否则另起一列，起头比正文低、结尾不低于正文，靠着最后一列避让，印章盖在落款下面；整幅再左右居中。标点会被略去。</p>
+  <p>笔画数据来自 <a href="https://github.com/skishore/makemeahanzi">Make Me a Hanzi</a>，经 <a href="https://github.com/chanind/hanzi-writer-data">hanzi-writer-data</a> 整理，共约 9500 个常用字，按 <a href="data/ARPHICPL.txt">Arphic Public License</a> 使用。数据里没有的字会显示成虚线框。</p>
+</footer>
+<div id="shot" role="dialog" aria-label="图片"><img id="shotimg" alt="写好的字"><p>在手机上长按图片可以存到相册</p><button id="shotclose" type="button" style="background:#fff;color:#000;border-color:#fff">关闭</button></div>
+
+<script>
+{
+const $ = i => document.getElementById(i);
+
+/* ---------- random ---------- */
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0;for(let i=0;i<3;i++)u+=r();return (u-1.5)*1.15}
+const newSeed=()=>(Math.random()*4294967296)>>>0;
+
+/* ---------- settings ---------- */
+const SL=[
+  {id:'mess',name:'潦草度',lo:'工整',hi:'潦草',v:35},
+  {id:'slant',name:'倾斜',lo:'向左',hi:'向右',v:55},
+  {id:'press',name:'笔压',lo:'轻',hi:'重',v:50},
+  {id:'speed',name:'速度',lo:'慢写',hi:'快写（飞白、连笔）',v:40},
+  {id:'side',name:'笔锋',lo:'中锋（圆润）',hi:'侧锋（扁、横细竖粗）',v:40},
+  {id:'jiezi',name:'结字变化',lo:'规整',hi:'主次分明、收放有度',v:55,g:2},
+  {id:'lr',name:'左右比例',lo:'左边窄',hi:'左边宽',v:50,g:2},
+  {id:'tb',name:'上下比例',lo:'上边小',hi:'上边大',v:50,g:2},
+  {id:'gap',name:'部件松紧',lo:'挤在一起',hi:'分得开',v:50,g:2},
+  {id:'stag',name:'左右高低',lo:'左低右高',hi:'左高右低',v:50,g:2},
+  {id:'vary',name:'大小变化',lo:'一样大',hi:'大小错落',v:55,g:3},
+  {id:'sway',name:'行气摆动',lo:'笔直',hi:'左右摆动',v:45,g:3},
+  {id:'space',name:'字距',lo:'紧',hi:'松',v:45,g:3},
+];
+const sliderHTML=list=>list.map(s=>`<label for="${s.id}"><span class="t"><span>${s.name}</span><span>${s.lo} ↔ ${s.hi}</span></span><input type="range" id="${s.id}" min="0" max="100" value="${s.v}"></label>`).join('');
+$('sliders').innerHTML=sliderHTML(SL.filter(s=>!s.g));
+$('sliders2').innerHTML=sliderHTML(SL.filter(s=>s.g===2));
+$('sliders3').innerHTML=sliderHTML(SL.filter(s=>s.g===3));
+
+let state={hand:newSeed(),tool:'brush',mode:'single'};
+try{const s=JSON.parse(localStorage.getItem('gxhz')||'null');if(s){state=Object.assign(state,s.state||{});for(const k in (s.sl||{}))if($(k))$(k).value=s.sl[k];if(s.txt)$('txt').value=s.txt;if(s.n)$('n').value=s.n;for(const k of['poem','sign','seal'])if(typeof s[k]==='string')$(k).value=s[k]}}catch(e){}
+function persist(){try{localStorage.setItem('gxhz',JSON.stringify({state,sl:Object.fromEntries(SL.map(s=>[s.id,$(s.id).value])),txt:$('txt').value,n:$('n').value,poem:$('poem').value,sign:$('sign').value,seal:$('seal').value}))}catch(e){}}
+const val=id=>$(id).value/100;
+
+/* personality: stable habits from the hand seed */
+function habits(){
+  const r=rng(state.hand);
+  return{
+    rise:2+r()*5,            // degrees horizontal strokes rise to the right
+    narrow:0.9+r()*0.16,     // x scale
+    tight:0.9+r()*0.1,       // overall size
+    lenBias:0.95+r()*0.1,    // stroke length habit
+    curl:r(),                // how round the corners get
+    weight:0.85+r()*0.3,     // natural line weight
+    hookLong:r(),            // hook / taper length habit
+    lrB:(r()-0.5)*0.5,       // structure habits, added to the sliders
+    tbB:(r()-0.5)*0.5,
+    gapB:(r()-0.5)*0.5,
+    stagB:(r()-0.5)*0.5,
+    nib:(r()-0.5)*14,        // how this hand holds the brush, degrees
+    id:(state.hand>>>0).toString(16).slice(-4).toUpperCase()
+  };
+}
+function describe(h){
+  const bits=[];
+  bits.push(`横画往右上扬约 ${h.rise.toFixed(0)}°`);
+  bits.push(h.narrow<0.96?'字形偏瘦长':h.narrow>1.02?'字形偏宽扁':'字形宽窄适中');
+  bits.push(h.curl>0.6?'转折处偏圆':'转折处较方');
+  bits.push(h.weight>1.05?'下笔偏重':h.weight<0.95?'下笔偏轻':'');
+  bits.push(h.lrB>0.12?'左右结构的字左边写得宽':h.lrB<-0.12?'左右结构的字左边写得窄':'');
+  bits.push(h.gapB>0.12?'部件之间留得开':h.gapB<-0.12?'部件挨得紧':'');
+  bits.push(h.stagB>0.12?'习惯左高右低':h.stagB<-0.12?'习惯左低右高':'');
+  $('who').textContent=`笔迹编号 ${h.id}：`+bits.filter(Boolean).join('，')+'。点“换一个人”会换一套习惯。';
+}
+
+/* ---------- data ---------- */
+const cache={};
+function loadChunk(i){
+  if(!cache[i])cache[i]=fetch(`data/d${String(i).padStart(2,'0')}.json`).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).catch(e=>{delete cache[i];throw e});
+  return cache[i];
+}
+async function getChars(text){
+  const chars=[...text];
+  const need=[...new Set(chars.filter(c=>c.trim()).map(c=>c.codePointAt(0)%64))];
+  await Promise.all(need.map(loadChunk));
+  const out=[];
+  for(const c of chars){
+    if(!c.trim()){out.push({c,space:true});continue}
+    const d=(await loadChunk(c.codePointAt(0)%64))[c];
+    // each stroke: its centre line, and (newer data) the Kaiti stroke's width measured at 13 places along it
+    out.push({c,strokes:d?d.map(e=>{const a=Array.isArray(e[0])?e[0]:e,p=[];for(let i=0;i<a.length;i+=2)p.push([a[i],a[i+1]]);if(Array.isArray(e[0]))p.fw=e[1].map(v=>v/2);return p}):null});
+  }
+  return out;
+}
+
+/* ---------- geometry ---------- */
+function catmull(pts,step){
+  if(pts.length<2)return pts.slice();
+  const out=[];
+  const P=i=>pts[Math.max(0,Math.min(pts.length-1,i))];
+  for(let i=0;i<pts.length-1;i++){
+    const p0=P(i-1),p1=P(i),p2=P(i+1),p3=P(i+2);
+    const L=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]);
+    const n=Math.max(1,Math.ceil(L/step));
+    for(let k=0;k<n;k++){
+      const t=k/n,t2=t*t,t3=t2*t;
+      out.push([0,1].map(j=>0.5*((2*p1[j])+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3)));
+    }
+  }
+  out.push(pts[pts.length-1].slice());
+  return out;
+}
+function chaikin(pts,f){
+  if(pts.length<3||f<=0)return pts;
+  const o=[pts[0]];
+  for(let i=1;i<pts.length-1;i++){
+    const a=pts[i-1],b=pts[i],c=pts[i+1];
+    o.push([b[0]+(a[0]-b[0])*f,b[1]+(a[1]-b[1])*f]);
+    o.push([b[0]+(c[0]-b[0])*f,b[1]+(c[1]-b[1])*f]);
+  }
+  o.push(pts[pts.length-1]);return o;
+}
+const rot=(p,c,a)=>{const s=Math.sin(a),k=Math.cos(a),x=p[0]-c[0],y=p[1]-c[1];return[c[0]+x*k-y*s,c[1]+x*s+y*k]};
+
+/* ---------- structure: split a character into parts by stroke order ---------- */
+function box(sts){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const st of sts)for(const[x,y]of st){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}return{x0:a,y0:b,x1:c,y1:d,w:c-a,h:d-b}}
+// densify a polyline so long straight strokes count by their length
+function dense(st){const o=[st[0]];for(let i=1;i<st.length;i++){const[a,b]=[st[i-1],st[i]],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/6));for(let k=1;k<=n;k++)o.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}return o}
+// share of points on the wrong side of the best dividing line (0 = clean split)
+function mixed(pa,pb){
+  const v=[...pa.map(x=>[x,0]),...pb.map(x=>[x,1])].sort((a,b)=>a[0]-b[0]);
+  let wrongB=0,wrongA=pa.length,best=wrongA;          // line before everything: all A wrong
+  for(const[,g]of v){g?wrongB++:wrongA--;best=Math.min(best,wrongA+wrongB)}
+  return best/v.length;
+}
+function findSplit(sts){
+  let best=null;const D=sts.map(dense);
+  for(let k=2;k<sts.length-1;k++){              // each part has at least two strokes
+    const A=box(sts.slice(0,k)),B=box(sts.slice(k));
+    const pa=D.slice(0,k).flat(),pb=D.slice(k).flat();
+    const tie=Math.abs(k/sts.length-0.5)*0.01;
+    const U=box(sts),ua=(U.w||1)*(U.h||1);
+    if(A.w*A.h<ua*0.08||B.w*B.h<ua*0.08)continue;   // skip tiny parts like the two dots on top
+    // side by side: A on the left, real y overlap
+    if(A.w>14&&B.w>14&&B.x0>A.x0+A.w*0.5){
+      const sc=Math.max(0.05,mixed(pa.map(p=>p[0]),pb.map(p=>p[0])))+tie,yo=(Math.min(A.y1,B.y1)-Math.max(A.y0,B.y0))/Math.min(A.h||1,B.h||1);
+      if(sc<0.09&&yo>0.35&&(!best||sc<best.score))best={k,dir:'lr',score:sc,A,B};
+    }
+    // stacked: A on top
+    if(A.h>14&&B.h>14&&B.y0>A.y0+A.h*0.5){
+      const sc=Math.max(0.05,mixed(pa.map(p=>p[1]),pb.map(p=>p[1])))+tie,xo=(Math.min(A.x1,B.x1)-Math.max(A.x0,B.x0))/Math.min(A.w||1,B.w||1);
+      if(sc<0.09&&xo>0.35&&(!best||sc<best.score))best={k,dir:'tb',score:sc,A,B};
+    }
+  }
+  return best;
+}
+function restructure(sts,P,depth){
+  if(depth>1||sts.length<2)return sts;
+  const sp=findSplit(sts);if(!sp)return sts;
+  let A=sts.slice(0,sp.k),B=sts.slice(sp.k);
+  const T=(g,f)=>g.map(st=>{const n=st.map(f);n.fw=st.fw;return n});
+  if(sp.dir==='lr'){
+    const L=sp.A.x0,Rr=sp.B.x1,X0=(sp.A.x1+sp.B.x0)/2;
+    const X1=Math.max(L+20,Math.min(Rr-20,X0+P.lr*0.13*(Rr-L)));
+    const sa=(X1-L)/(X0-L||1),sb=(Rr-X1)/(Rr-X0||1),g=P.gap*9,o=P.stag*9;
+    A=T(A,([x,y])=>[L+(x-L)*sa-g,y-o]);B=T(B,([x,y])=>[Rr-(Rr-x)*sb+g,y+o]);
+  }else{
+    const Tp=sp.A.y0,Bt=sp.B.y1,Y0=(sp.A.y1+sp.B.y0)/2;
+    const Y1=Math.max(Tp+20,Math.min(Bt-20,Y0+P.tb*0.13*(Bt-Tp)));
+    const sa=(Y1-Tp)/(Y0-Tp||1),sb=(Bt-Y1)/(Bt-Y0||1),g=P.gap*9;
+    A=T(A,([x,y])=>[x,Tp+(y-Tp)*sa-g]);B=T(B,([x,y])=>[x,Bt-(Bt-y)*sb+g]);
+  }
+  return restructure(A,P,depth+1).concat(restructure(B,P,depth+1));
+}
+
+
+/* Variation that follows how calligraphers shape a character, not noise:
+   one main stroke is written longer and heavier and the rest give way to it (主次);
+   the centre is drawn in and the outer strokes reach out (中宫收紧);
+   several horizontals differ in length and do not run parallel (横不等长、不平行);
+   several verticals differ in length and lean towards or away from each other (竖有向背).
+   How strongly, and small choices within each rule, change from writing to writing. */
+function principles(sts,r,v){
+  if(v<0.02||sts.length<2)return sts.map(()=>1);
+  const len=st=>{let L=0;for(let i=1;i<st.length;i++)L+=Math.hypot(st[i][0]-st[i-1][0],st[i][1]-st[i-1][1]);return L};
+  const B=box(sts),cw=B.w||1;
+  const info=sts.map((st,i)=>{const a=st[0],b=st.at(-1),dx=b[0]-a[0],dy=b[1]-a[1],L=len(st);
+    const type=Math.abs(dy)<Math.abs(dx)*0.45&&dx>0?'h':Math.abs(dx)<Math.abs(dy)*0.4&&dy>0?'v':dx>0&&dy>0?'na':dx<0&&dy>0?'pie':'o';
+    const cx=st.reduce((t,p)=>t+p[0],0)/st.length,cy=st.reduce((t,p)=>t+p[1],0)/st.length;
+    return{i,L,type,cx,cy}});
+  const hs=info.filter(o=>o.type==='h'),vs=info.filter(o=>o.type==='v');
+  // the main stroke
+  const score=o=>o.L*({h:hs.length>1||o.L>cw*0.6?1:0.6,na:1.35,v:Math.abs(o.cx-(B.x0+B.x1)/2)<cw*0.2?0.9:0.5,pie:0.75,o:0.85}[o.type]);
+  const main=info.reduce((a,b)=>score(b)>score(a)?b:a);
+  const wm=sts.map(()=>1);
+  const out=sts.map(st=>st.map(p=>p.slice()));
+  const scaleFrom=(st,ax,ay,k)=>st.map(p=>[ax+(p[0]-ax)*k,ay+(p[1]-ay)*k]);
+  if(main.L>cw*0.35){
+    const st=out[main.i],k=1+v*(0.08+0.08*r());
+    if(main.type==='h'){const a=st[0],b=st.at(-1);out[main.i]=scaleFrom(st,a[0]+(b[0]-a[0])*0.38,a[1]+(b[1]-a[1])*0.38,k)}
+    else out[main.i]=scaleFrom(st,st[0][0],st[0][1],k);
+    wm[main.i]=1+v*0.14;
+  }
+  // horizontals, top to bottom: alternate lengths and angles
+  hs.filter(o=>o!==main).sort((a,b)=>a.cy-b.cy).forEach((o,j,arr)=>{
+    const st=out[o.i],c=[o.cx,o.cy];
+    const k=1-v*(j%2?0.1:0.04)*(0.6+0.8*r())-(arr.length>2&&j>0&&j<arr.length-1?v*0.05:0);
+    const ang=(j%2?1:-1)*v*(0.6+1.2*r())*Math.PI/180;
+    out[o.i]=st.map(p=>rot([c[0]+(p[0]-c[0])*k,c[1]+(p[1]-c[1])*k],c,ang));
+    wm[o.i]*=1-v*0.06;
+  });
+  // verticals, left to right: the left one shorter, the right one longer, leaning towards each other
+  if(vs.length>1){vs.filter(o=>o!==main).sort((a,b)=>a.cx-b.cx).forEach((o,j,arr)=>{
+    const st=out[o.i],f=arr.length>1?j/(arr.length-1):0.5;
+    const k=1+v*(-0.07+0.11*f)*(0.7+0.6*r()),ang=v*(f-0.5)*-2.2*Math.PI/180;
+    out[o.i]=scaleFrom(st,st[0][0],st[0][1],k).map(p=>rot(p,st[0],ang));
+  })}
+  // draw the centre in, let the outer strokes reach out
+  const cx=(B.x0+B.x1)/2,cy=(B.y0+B.y1)/2,R0=Math.max(B.w,B.h)/2||1;
+  const pull=v*(0.06+0.04*r());
+  for(let i=0;i<out.length;i++)out[i]=out[i].map(p=>{const d=Math.hypot(p[0]-cx,p[1]-cy)/R0,k=1-pull+pull*1.6*Math.min(1,d);return[cx+(p[0]-cx)*k,cy+(p[1]-cy)*k]});
+  for(let i=0;i<out.length;i++)out[i].fw=sts[i].fw;
+  sts.splice(0,sts.length,...out);
+  return wm;
+}
+
+/* Turn one character's median strokes into brush strokes for one writing. */
+function writeChar(strokes,h,r,opt){
+  const m=opt.mess, amp=0.12+m*1.05;
+  const cl=v=>Math.max(-1.3,Math.min(1.3,v));
+  strokes=strokes.map(st=>{const n=st.map(p=>p.slice());n.fw=st.fw;return n});
+  const wms=principles(strokes,r,opt.form??0.5);
+  strokes.forEach((st,i)=>{if(st.fw)st.fw=st.fw.map(w=>w*wms[i])});
+  strokes=restructure(strokes,{lr:cl(opt.lr+h.lrB+gauss(r)*0.12*amp),tb:cl(opt.tb+h.tbB+gauss(r)*0.12*amp),gap:cl(opt.gap+h.gapB+gauss(r)*0.15*amp),stag:cl(opt.stag+h.stagB+gauss(r)*0.15*amp)},0);
+  const slant=(opt.slant-0.5)*0.5;           // radians-ish shear
+  const C=[128,128];
+  const cRot=gauss(r)*0.018*amp+(opt.tilt||0)*Math.PI/180, cSc=1+gauss(r)*0.035*amp, cdx=gauss(r)*3*amp, cdy=gauss(r)*3*amp;
+  const res=[];
+  for(const st of strokes){
+    let pts=st.map(p=>p.slice());const fw=st.fw;
+    // stroke direction
+    const a=pts[0],b=pts[pts.length-1];
+    const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
+    // habit: horizontal strokes rise to the right
+    if(len>20&&Math.abs(dy)<Math.abs(dx)*0.5&&dx>0){
+      const ang=-(h.rise*(0.6+m*0.8)+gauss(r)*1.2*amp)*Math.PI/180;
+      pts=pts.map(p=>rot(p,a,ang));
+    }
+    // per-stroke jitter: shift, rotate about start, length
+    const sdx=gauss(r)*2.4*amp,sdy=gauss(r)*2.4*amp,sr=gauss(r)*0.035*amp,sl=h.lenBias*(1+gauss(r)*0.06*amp);
+    pts=pts.map(p=>{let q=[a[0]+(p[0]-a[0])*sl,a[1]+(p[1]-a[1])*sl];q=rot(q,a,sr);return[q[0]+sdx,q[1]+sdy]});
+    // per-point jitter
+    pts=pts.map((p,i)=>i===0||i===pts.length-1?[p[0]+gauss(r)*1*amp,p[1]+gauss(r)*1*amp]:[p[0]+gauss(r)*1.1*amp,p[1]+gauss(r)*1.1*amp]);
+    // rounder corners when messy
+    pts=chaikin(pts,Math.min(0.32,(h.curl*0.5+m*0.6)*0.32));
+    // whole-character habits and jitter
+    pts=pts.map(p=>{
+      let x=(p[0]-C[0])*h.narrow*h.tight*cSc, y=(p[1]-C[1])*h.tight*cSc;
+      x+= -y*slant;                 // lean
+      [x,y]=rot([x,y],[0,0],cRot);
+      return[x+C[0]+cdx,y+C[1]+cdy];
+    });
+    let path=catmull(pts,1.1);
+    // low-frequency wobble across the stroke
+    const ph=r()*6.28,fr=0.02+r()*0.03,wob=(0.4+m*1.6)*(opt.tool==='pen'?0.6:1);
+    path=path.map((p,i)=>{
+      const q=path[Math.min(i+1,path.length-1)],o=path[Math.max(i-1,0)];
+      let nx=-(q[1]-o[1]),ny=q[0]-o[0];const nl=Math.hypot(nx,ny)||1;
+      const w=Math.sin(i*fr+ph)*wob;return[p[0]+nx/nl*w,p[1]+ny/nl*w];
+    });
+    res.push(shape(path,h,r,opt,fw));
+  }
+  return res;
+}
+
+/* Give each point a width and an ink amount. */
+function shape(path,h,r,opt,fw){
+  const n=path.length, L=[0];
+  for(let i=1;i<n;i++)L.push(L[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
+  const total=L[n-1]||1;
+  // curvature
+  const turn=path.map((p,i)=>{
+    const a=path[Math.max(0,i-4)],c=path[Math.min(n-1,i+4)];
+    const a1=Math.atan2(p[1]-a[1],p[0]-a[0]),a2=Math.atan2(c[1]-p[1],c[0]-p[0]);
+    let d=Math.abs(a2-a1);if(d>Math.PI)d=2*Math.PI-d;return d;
+  });
+  const end=path[n-1],pre=path[Math.max(0,n-8)];
+  const ex=end[0]-pre[0],ey=end[1]-pre[1];
+  // ending style
+  let kind='press';
+  const hookAt=(()=>{for(let i=Math.floor(n*0.7);i<n-3;i++)if(turn[i]>1.1)return L[i];return -1})();
+  if(total<26)kind='dot';
+  else if(hookAt>0&&total-hookAt<total*0.3)kind='hook';
+  else if(ex<-0.3*Math.abs(ey)&&ey>0)kind='pie';
+  else if(ex>0.3*Math.abs(ey)&&ey>0.2*ex&&total>45)kind='na';
+  else if(Math.abs(ey)>Math.abs(ex)*2&&ey>0&&total>70&&r()<0.45)kind='needle';
+  const pen=opt.tool==='pen';
+  if(!pen)return brushShape(path,h,r,opt,L,total,turn,hookAt,fw);
+  const W=(pen?5.5:21)*(0.55+opt.press*0.9)*h.weight*(pen?1:1-opt.speed*0.25);
+  const sp=opt.speed;
+  const out=[];
+  for(let i=0;i<n;i++){
+    const s=L[i],t=s/total,rem=total-s;
+    // brush speed: slow at start, end and corners
+    const v=Math.min(1,s/9)*Math.min(1,rem/12+0.3)/(1+turn[i]*2.2);
+    let w=pen?1-v*0.15:0.8+(1-v)*0.3;
+    if(!pen){
+      if(s<6)w*=0.78+s*0.05;                            // entry press
+      if(kind==='dot')w=0.45+Math.sin(Math.min(1,t*1.15)*Math.PI*0.62)*0.95;
+      else if(kind==='pie'){const k=0.35+h.hookLong*0.2;if(t>1-k)w*=Math.pow((1-t)/k,0.9)+0.03}
+      else if(kind==='na'){if(t>0.55&&t<0.88)w*=1+(t-0.55)*1.1;if(t>=0.88)w*=1.36*Math.pow((1-t)/0.12,0.8)+0.02}
+      else if(kind==='hook'){if(s>hookAt){const k=Math.max(4,rem+(s-hookAt));w*=Math.pow(rem/k,0.8)+0.02}else if(hookAt-s<6)w*=1.15}
+      else if(kind==='needle'){if(t>0.65)w*=Math.pow((1-t)/0.35,0.7)+0.03}
+      else if(rem<7)w*=1.06-(7-rem)*0.03;                // press at end
+    }else{
+      if(s<3)w*=0.7+s*0.1;
+      if(rem<4)w*=0.65+rem*0.09;
+    }
+    const ink=pen?1:Math.max(0,1-sp*sp*1.2*Math.pow(t,1.6)*(0.6+v*0.6));
+    out.push({x:path[i][0],y:path[i][1],w:Math.max(0.3,w*W),ink});
+  }
+  return{pts:out,len:total,seed:(r()*1e9)|0};
+}
+
+/* Brush strokes written the way a calligrapher writes them: each kind of stroke has its own
+   entry (藏锋, hidden tip), pressing and lifting along the way (提按), and its own ending
+   (回锋 turning back, or 出锋 letting the tip out). Widths are in the 256 grid. */
+function brushShape(path,h,r,opt,L,total,turn,hookAt,fw){
+  const n=path.length;
+  const idxAt=d=>{let i=0;while(i<n-1&&L[i]<d)i++;return i};
+  const unit=(a,b)=>{const x=b[0]-a[0],y=b[1]-a[1],l=Math.hypot(x,y)||1;return[x/l,y/l]};
+  const ds=unit(path[0],path[idxAt(Math.min(10,total*0.4))]);
+  const de=unit(path[idxAt(Math.max(0,total-10,total*0.6))],path[n-1]);
+  const flat=v=>Math.abs(v[1])<Math.abs(v[0])*0.55, down=v=>v[1]>0&&Math.abs(v[1])>=Math.abs(v[0])*0.55;
+  let kind;
+  if(total<26)kind='dot';
+  else if(hookAt>0&&total-hookAt<total*0.3)kind='hook';
+  else if(ds[0]>0.3&&ds[1]<-0.25&&total<90&&de[1]<0)kind='ti';
+  else if(de[0]<-0.3*Math.abs(de[1])&&de[1]>0)kind='pie';
+  else if(de[0]>0.3*Math.abs(de[1])&&de[1]>0.2*de[0]&&total>45&&!flat(ds))kind='na';
+  else if(flat(de))kind='heng';
+  else if(down(de))kind=total>70&&r()<0.4?'needle':'shu';
+  else kind='heng';
+  // corners in the middle of a stroke (横折 and the like): press into the turn
+  const corners=[];
+  for(let i=3;i<n-3;i++)if(turn[i]>0.85&&turn[i]>=turn[i-1]&&turn[i]>=turn[i+1]&&L[i]>total*0.12&&L[i]<total*0.88&&(!corners.length||L[i]-corners.at(-1)>12))corners.push(L[i]);
+  const W=21*(0.55+opt.press*0.9)*h.weight*(1-opt.speed*0.25);
+  const ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+  const bump=(x,c,wd)=>Math.exp(-(((x-c)/wd)**2));
+  const sp=opt.speed,lift=0.04+0.05*sp;           // writing faster lifts the brush more in the middle
+  const FT=[0,0.03,0.07,0.12,0.2,0.35,0.5,0.65,0.8,0.88,0.93,0.97,1];
+  const fwAt=t=>{let k=1;while(k<FT.length-1&&FT[k]<t)k++;const f=Math.max(0,Math.min(1,(t-FT[k-1])/(FT[k]-FT[k-1])));return fw[k-1]+(fw[k]-fw[k-1])*f};
+  const wph=r()*6.28;
+  const wAt=(s,i)=>{
+    const t=s/total,rem=total-s;
+    if(fw){
+      // the Kaiti stroke's own width here, with this writer's pressing and lifting on top
+      let w=fwAt(t)/21*(1-lift*0.6*Math.sin(Math.PI*t))*(1+0.05*Math.sin(t*7+wph)*(0.3+opt.mess));
+      if(kind==='pie'||kind==='needle'||kind==='ti'||kind==='hook')w*=1-0.3*sp*ss(0.7,1,t);   // faster lets the tip out sooner
+      return w*1.2;              // a brush writes a little bolder than the printed Kaiti
+    }
+    let w=0.84-lift*Math.sin(Math.PI*t)/(1+turn[i]*3);
+    if(kind!=='na'&&kind!=='dot')w*=1+0.16*bump(s,5,8);      // the press after the hidden entry
+    for(const c of corners)w*=1+0.32*bump(s,c,5)-0.08*bump(s,c-9,4);
+    switch(kind){
+      case 'heng':w*=1+0.12*bump(rem,6,7);break;                  // press down before turning back
+      case 'shu':w*=1+0.06*bump(rem,6,7);break;                   // 垂露: dew-drop end
+      case 'needle':w*=1-0.94*ss(total*0.6,total,s);break;      // 悬针: needle end
+      case 'pie':w*=1-0.93*ss(total*(0.25+h.hookLong*0.15),total,s);break;
+      case 'ti':w*=1-0.95*ss(total*0.2,total,s);break;
+      case 'hook':if(s<hookAt)w*=1+0.3*bump(s,hookAt-3,5);else w*=(1.25)*(1-0.95*ss(hookAt,total,s));break;
+      case 'na':{const k=0.8;w=t<k?0.32+1.2*ss(0,k,t):1.52*(1-0.94*ss(k,1,t));break}  // light in, heavy foot, tip out flat
+      case 'dot':w=0.35+1.05*ss(0,0.7,t)-0.1*ss(0.85,1,t);break;
+    }
+    return w;
+  };
+  const out=[];
+  const inkAt=(t,v)=>Math.max(0.3,1-sp*sp*1.2*Math.pow(t,1.6)*(0.6+v*0.6));   // the middle of the brush never runs fully dry
+  // hidden entry: the tip comes in against the direction of the stroke, then turns
+  const hidden=!fw&&['heng','shu','needle','hook','pie','ti'].includes(kind);
+  if(hidden){
+    // the tip lands a little up and to the left, then presses down to the right into the stroke,
+    // which gives the slanted head of a regular-script stroke
+    const ex=0.72,ey=0.69,a=W*(0.2+0.08*(1-opt.mess));
+    for(let k=0;k<5;k++){const f=k/5;out.push({x:path[0][0]-ex*a*(1-f),y:path[0][1]-ey*a*(1-f),w:W*(0.5+0.45*f),ink:1,cap:1})}
+  }
+  for(let i=0;i<n;i++){
+    const s=L[i],t=s/total,rem=total-s;
+    const v=Math.min(1,s/9)*Math.min(1,rem/12+0.3)/(1+turn[i]*2.2);
+    out.push({x:path[i][0],y:path[i][1],w:Math.max(0.25,wAt(s,i)*W),ink:inkAt(t,v)});
+  }
+  // turning back at the end (回锋) for strokes that end with a press
+  if(!fw&&(kind==='heng'||kind==='shu'||kind==='dot')){
+    // press down to the lower right, then lift back towards the stroke
+    const e=out.at(-1),q=W*0.08;
+    const S=[[0.55,0.6,1],[0.7,0.35,0.9],[0.35,0,0.72]];
+    for(const[fx,fy,fw]of S)out.push({x:path[n-1][0]+q*fx-de[0]*q*(1-fy)*0.6,y:path[n-1][1]+q*fy,w:e.w*fw,ink:1,cap:1});
+  }
+  return{pts:out,len:total,seed:(r()*1e9)|0,kind};
+}
+
+/* links between strokes when writing fast */
+// direction a stroke leaves (end) or arrives (start), as a unit vector
+function dirOf(pts,atEnd){const n=pts.length,k=Math.min(6,n-1);const a=atEnd?pts[n-1-k]:pts[0],b=atEnd?pts[n-1]:pts[k];const l=Math.hypot(b.x-a.x,b.y-a.y)||1;return{x:(b.x-a.x)/l,y:(b.y-a.y)/l}}
+// a short thread that leaves along the last stroke and arrives along the next one;
+// skipped when it would have to double back or cross the character
+function makeLink(a,da,b,db,maxD,r){
+  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+  if(d<1||d>maxD)return null;
+  if((da.x*dx+da.y*dy)/d<-0.1)return null;          // the next stroke is behind the pen
+  if((db.x*dx+db.y*dy)/d<-0.5)return null;          // would arrive going backwards
+  const k=d*0.3;
+  return{a,b,c1:{x:a.x+da.x*k,y:a.y+da.y*k},c2:{x:b.x-db.x*k,y:b.y-db.y*k},al:0.55+r()*0.3};
+}
+function links(strokes,r,opt){
+  // threads inside a character only when the writer chose to write fast; a dry brush alone does not add them
+  const sp=opt.baseSpeed??opt.speed,o=[];if(sp<0.6)return o;
+  for(let i=0;i<strokes.length-1;i++){
+    if(r()>sp*0.9-0.35)continue;
+    const A=strokes[i].pts,B=strokes[i+1].pts;
+    const l=makeLink(A.at(-1),dirOf(A,true),B[0],dirOf(B,false),40,r);
+    if(l)o.push(l);
+  }
+  return o;
+}
+
+/* ---------- drawing ---------- */
+let tmp=document.createElement('canvas'),tctx=tmp.getContext('2d');
+const INK='#121110',PENINK='#1d2340';
+// region: [x,y,w,h] in canvas pixels limits the work to one character's box
+function drawStroke(ctx,st,upto,sc,ox,oy,opt,region){
+  const P=st.pts.slice(0,Math.max(2,upto));if(P.length<2)return;
+  const X=p=>p.x*sc+ox,Y=p=>p.y*sc+oy;
+  const cw=ctx.canvas.width,ch=ctx.canvas.height;
+  let [rx,ry,rw,rh]=region||[0,0,cw,ch];
+  rx=Math.max(0,Math.floor(rx));ry=Math.max(0,Math.floor(ry));rw=Math.min(cw-rx,Math.ceil(rw));rh=Math.min(ch-ry,Math.ceil(rh));
+  if(rw<=0||rh<=0)return;
+  if(tmp.width<cw||tmp.height<ch){tmp.width=Math.max(tmp.width,cw);tmp.height=Math.max(tmp.height,ch)}
+  tctx.setTransform(1,0,0,1,0,0);tctx.clearRect(rx,ry,rw,rh);
+  tctx.globalCompositeOperation='source-over';
+  tctx.fillStyle=opt.color||(opt.tool==='pen'?PENINK:INK);
+  const r=rng(st.seed);
+  if(opt.tool!=='pen'){stampBrush(P,X,Y,sc,opt,r)}else{
+  // outline
+  const L=[],R=[];
+  for(let i=0;i<P.length;i++){
+    const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];
+    let nx=-(b.y-a.y),ny=b.x-a.x;const nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;
+    const rough=opt.tool==='pen'?0:(r()-0.5)*0.12;
+    const hw=P[i].w/2;
+    L.push([X(P[i])+nx*hw*(1+rough)*sc,Y(P[i])+ny*hw*(1+rough)*sc]);
+    R.push([X(P[i])-nx*hw*(1-rough)*sc,Y(P[i])-ny*hw*(1-rough)*sc]);
+  }
+  tctx.beginPath();tctx.moveTo(L[0][0],L[0][1]);
+  for(const p of L)tctx.lineTo(p[0],p[1]);
+  for(let i=R.length-1;i>=0;i--)tctx.lineTo(R[i][0],R[i][1]);
+  tctx.closePath();tctx.fill();
+  // fill the core with round stamps too: where a stroke turns sharply the outline crosses
+  // itself and would leave holes
+  tctx.beginPath();
+  for(let i=0;i<P.length;i++){const rr=P[i].w/2*sc*(i===0||i===P.length-1?1:0.9),x=X(P[i]),y=Y(P[i]);tctx.moveTo(x+rr,y);tctx.arc(x,y,rr,0,6.2832)}
+  tctx.fill();
+  }
+  // dry brush: bristles run out of ink
+  if(opt.tool!=='pen'){
+    tctx.globalCompositeOperation='destination-out';
+    const nb=14;
+    for(let b=0;b<nb;b++){
+      const off=((b+0.5)/nb-0.5)*1.22, thr=Math.max(0,(Math.abs(off)-0.25)*1.6)*(0.7+0.5*r());   // the inner hairs never dry out   // outer hairs run dry first, the middle last
+      const mw=P.reduce((a,p)=>a+p.w,0)/P.length;
+      tctx.lineWidth=Math.max(0.6,mw*sc*1.22/nb*(0.55+r()*0.6));
+      tctx.strokeStyle=`rgba(0,0,0,${0.55+r()*0.3})`;
+      let on=false;tctx.beginPath();
+      // streaks come and go in short broken lengths, the way paper shows through a dry brush
+      const ph=r()*50,fq=0.15+r()*0.2;
+      for(let i=1;i<P.length;i++){
+        const p=P[i];
+        const gapNow=Math.sin(i*fq+ph)+Math.sin(i*fq*2.3+ph*1.7)*0.6<-0.2;
+        // smoothed direction over a few points, so a streak follows the stroke and never cuts across it
+        const a=P[Math.max(0,i-4)],c=P[Math.min(P.length-1,i+4)];let nx=-(c.y-a.y),ny=c.x-a.x;const nl=Math.hypot(nx,ny)||1;
+        const tn=nl<1e-6?9:Math.abs(Math.atan2(c.y-p.y,c.x-p.x)-Math.atan2(p.y-a.y,p.x-a.x));
+        const bend=Math.min(tn,6.2832-tn)>0.45;            // no streaks through corners and hooks
+        const dry=p.ink<thr&&!p.cap&&!bend&&!gapNow;               // the entry and the turn-back at the ends stay solid
+        const x=X(p)+nx/nl*off*p.w*sc,y=Y(p)+ny/nl*off*p.w*sc;
+        if(dry){if(!on){tctx.moveTo(x,y);on=true}else tctx.lineTo(x,y)}else if(on){tctx.stroke();tctx.beginPath();on=false}
+      }
+      if(on)tctx.stroke();
+    }
+    tctx.globalCompositeOperation='source-over';
+  }
+  ctx.globalAlpha=opt.alpha||(opt.tool==='pen'?0.95:0.9);
+  ctx.drawImage(tmp,rx,ry,rw,rh,rx,ry,rw,rh);
+  ctx.globalAlpha=1;
+}
+
+/* The brush tip is a slightly flattened oval held at a fixed slant, so horizontal strokes come
+   out thinner than vertical ones (横细竖粗) and heads and corners get slanted facets.
+   A faint wider pass underneath is the ink spreading into the paper (洇墨). */
+let NIB=-20;
+function stampBrush(P,X,Y,sc,opt,r){
+  const asp=1-0.75*(opt.side??0.4),rot=(NIB)*Math.PI/180,kx=1/Math.sqrt(asp);
+  const pts=[];
+  for(let i=0;i<P.length;i++){
+    if(i){const a=P[i-1],b=P[i],d=Math.hypot(X(b)-X(a),Y(b)-Y(a)),m=Math.max(0.35,Math.min(a.w,b.w)/2*sc*asp*0.6),k=Math.min(8,Math.ceil(d/m));
+      for(let j=1;j<k;j++){const f=j/k;pts.push([X(a)+(X(b)-X(a))*f,Y(a)+(Y(b)-Y(a))*f,(a.w+(b.w-a.w)*f)/2*sc,a.ink])}}
+    pts.push([X(P[i]),Y(P[i]),P[i].w/2*sc,P[i].ink]);
+  }
+  const ell=(g,grow,add,every,wet)=>{tctx.beginPath();
+    for(let i=0;i<pts.length;i+=every){const[x,y,rr,ink]=pts[i];if(wet&&ink<0.8)continue;const j=1+(r()-0.5)*0.07;const rx=(rr*kx*grow+add)*j,ry=(rr*kx*asp*grow+add)*j;tctx.moveTo(x+rx*Math.cos(rot),y+rx*Math.sin(rot));tctx.ellipse(x,y,rx,ry,rot,0,6.2832)}
+    tctx.globalAlpha=g;tctx.fill();tctx.globalAlpha=1};
+  ell(0.16,1.03,0.35,2,true);     // ink spreading into the paper, only where the brush is wet
+  ell(1,1,0,1);
+}
+function drawLink(ctx,l,sc,ox,oy,opt,frac=1){
+  if(!l.c1)return;
+  ctx.save();ctx.strokeStyle=opt.tool==='pen'?PENINK:INK;ctx.globalAlpha=l.al;ctx.lineCap='round';
+  const lw=l.lw||Math.max(0.7,(opt.tool==='pen'?1.2:1.8)*sc);
+  const P=t=>{const u=1-t;return[u*u*u*l.a.x+3*u*u*t*l.c1.x+3*u*t*t*l.c2.x+t*t*t*l.b.x,u*u*u*l.a.y+3*u*u*t*l.c1.y+3*u*t*t*l.c2.y+t*t*t*l.b.y]};
+  const N=18;let p=P(0);
+  for(let i=1;i<=N*frac;i++){const t=i/N,q=P(t);
+    ctx.lineWidth=lw*(0.3+0.7*Math.abs(1-2*t)**1.5);   // thin in the middle, fuller where it meets the strokes
+    ctx.beginPath();ctx.moveTo(p[0]*sc+ox,p[1]*sc+oy);ctx.lineTo(q[0]*sc+ox,q[1]*sc+oy);ctx.stroke();p=q}
+  ctx.restore();
+}
+
+/* ---------- page ---------- */
+let current=null; // {chars, versions:[[{strokes,links}|null]], cells:[[canvas]]}
+let animToken=0;
+function opts(){return{mess:val('mess'),slant:val('slant'),press:val('press'),speed:val('speed'),side:val('side'),form:val('jiezi'),lr:val('lr')*2-1,tb:val('tb')*2-1,gap:val('gap')*2-1,stag:val('stag')*2-1,tool:state.tool}}
+function cellSize(){
+  const w=$('sheets').clientWidth-20;
+  const n=Math.max(1,[...$('txt').value].length);
+  const per=Math.min(n,Math.max(4,Math.floor(w/80)));
+  return Math.max(64,Math.min(132,Math.floor(w/per)));
+}
+const DPR=Math.min(3,window.devicePixelRatio||1);
+
+async function render(fresh){
+  const text=$('txt').value.trim()||'永';
+  animToken++;
+  let chars;
+  try{chars=await getChars(text)}catch(e){$('status').textContent='笔画数据没有加载成功，请检查网络后再点一次“再写一遍”。';return}
+  const h=habits();describe(h);NIB=-20+h.nib;
+  const o=opts(),N=+$('n').value,S=cellSize();
+  if(fresh||!current||current.text!==text||current.N!==N)current={text,N,seeds:Array.from({length:N},newSeed)};
+  current.chars=chars;current.S=S;current.o=o;
+  current.versions=current.seeds.map(sd=>{
+    const r=rng(sd^state.hand);
+    return chars.map(c=>{if(!c.strokes)return null;const st=writeChar(c.strokes,h,r,o);return{st,ln:links(st,r,o)}});
+  });
+  const miss=chars.filter(c=>!c.space&&!c.strokes).map(c=>c.c);
+  $('status').textContent=miss.length?`数据里没有这些字：${[...new Set(miss)].join(' ')}（用虚线框占位）`:'';
+  const box=$('sheets');box.textContent='';
+  current.cells=[];
+  current.versions.forEach((ver,vi)=>{
+    const sh=document.createElement('div');sh.className='sheet';
+    const lab=document.createElement('p');lab.className='lab';lab.textContent=`第 ${vi+1} 遍`;sh.append(lab);
+    const row=document.createElement('div');row.className='row';sh.append(row);
+    const cells=[];
+    chars.forEach((c,ci)=>{
+      if(c.space){const sp=document.createElement('div');sp.style.width=S*0.4+'px';row.append(sp);cells.push(null);return}
+      if(!c.strokes){const d=document.createElement('div');d.className='miss';d.style.width=d.style.height=(S-6)+'px';d.textContent=c.c;row.append(d);cells.push(null);return}
+      const cv=document.createElement('canvas');cv.width=cv.height=Math.round(S*DPR);cv.style.width=cv.style.height=S+'px';
+      cv.setAttribute('role','img');cv.setAttribute('aria-label',c.c);
+      row.append(cv);cells.push(cv);
+      paint(cv,ver[ci],o);
+    });
+    current.cells.push(cells);
+    box.append(sh);
+  });
+  persist();
+}
+function geom(cv){const px=cv.width,sc=px*0.84/256;return{sc,ox:px/2-128*sc,oy:px/2-128*sc}}
+function paint(cv,w,o,stopStroke=Infinity){
+  const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);
+  const {sc,ox,oy}=geom(cv);
+  w.st.forEach((s,i)=>{if(i<stopStroke)drawStroke(ctx,s,s.pts.length,sc,ox,oy,o)});
+  w.ln.forEach(l=>{const i=w.st.findIndex(s=>s.pts.at(-1)===l.a);if(i+1<stopStroke)drawLink(ctx,l,sc,ox,oy,o)});
+}
+
+/* stroke-by-stroke animation of every version at once */
+async function animate(){
+  if(!current)return;
+  const tok=++animToken,o=current.o;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('anim').disabled=true;
+  const jobs=[];
+  current.versions.forEach((ver,vi)=>ver.forEach((w,ci)=>{const cv=current.cells[vi][ci];if(cv&&w){cv.getContext('2d').clearRect(0,0,cv.width,cv.height);jobs.push({cv,w})}}));
+  // group by character index so all versions write the same character together
+  const order=[...new Set(current.versions[0].map((_,ci)=>ci))];
+  for(const ci of order){
+    const js=current.versions.map((ver,vi)=>({cv:current.cells[vi][ci],w:ver[ci]})).filter(j=>j.cv&&j.w);
+    if(!js.length)continue;
+    const maxS=Math.max(...js.map(j=>j.w.st.length));
+    for(let si=0;si<maxS;si++){
+      const base=js.map(j=>{const c=document.createElement('canvas');c.width=j.cv.width;c.height=j.cv.height;c.getContext('2d').drawImage(j.cv,0,0);return c});
+      const dur=reduce?0:Math.max(160,Math.min(700,(js[0].w.st[si]?.len||40)*(9-o.speed*5)));
+      const t0=performance.now();
+      await new Promise(res=>{
+        const step=now=>{
+          if(tok!==animToken)return res();
+          const f=dur?Math.min(1,(now-t0)/dur):1;
+          js.forEach((j,k)=>{
+            const s=j.w.st[si];if(!s)return;
+            const ctx=j.cv.getContext('2d');ctx.clearRect(0,0,j.cv.width,j.cv.height);ctx.drawImage(base[k],0,0);
+            const {sc,ox,oy}=geom(j.cv);
+            drawStroke(ctx,s,Math.ceil(s.pts.length*(f*f*(3-2*f))),sc,ox,oy,o);
+            if(f===1){const l=j.w.ln.find(l=>l.a===s.pts.at(-1));if(l)drawLink(ctx,l,sc,ox,oy,o)}
+          });
+          f<1?requestAnimationFrame(step):res();
+        };
+        requestAnimationFrame(step);
+      });
+      if(tok!==animToken)break;
+      await new Promise(r=>setTimeout(r,reduce?0:60+90*(1-o.speed)));
+    }
+    if(tok!==animToken)break;
+  }
+  $('anim').disabled=false;
+}
+
+
+/* ---------- whole sheet (章法) ---------- */
+let sheetCur=null;
+const inkLen=st=>st.reduce((t,p)=>{let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return t+L},0);
+function wbox(w){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,sx=0,sy=0,sw=0;
+  for(const s of w.st)for(const p of s.pts){x0=Math.min(x0,p.x-p.w/2);y0=Math.min(y0,p.y-p.w/2);x1=Math.max(x1,p.x+p.w/2);y1=Math.max(y1,p.y+p.w/2);sx+=p.x*p.w;sy+=p.y*p.w;sw+=p.w}
+  return{x0,y0,x1,y1,cx:sx/sw,cy:sy/sw}}
+async function renderSheet(fresh){
+  animToken++;
+  const raw=$('poem').value;
+  const text=[...raw].filter(c=>!/[\s\p{P}\p{S}]/u.test(c)).join('')||'永';
+  const sign=[...$('sign').value].filter(c=>!/[\s\p{P}\p{S}]/u.test(c)).join('');
+  const seal=[...$('seal').value].filter(c=>!/[\s\p{P}\p{S}]/u.test(c)).slice(0,4).join('');
+  let chars,signC,sealC;
+  try{[chars,signC,sealC]=await Promise.all([getChars(text),getChars(sign),getChars(seal)])}catch(e){$('status').textContent='笔画数据没有加载成功，请检查网络后再点一次“再写一遍”。';return}
+  const h=habits();describe(h);NIB=-20+h.nib;
+  const o=opts();
+  if(fresh||!sheetCur)sheetCur={seed:newSeed()};
+  const r=rng(sheetCur.seed^state.hand);
+  const vary=val('vary'),sway=val('sway'),space=val('space');
+  // ink weight of each character: more strokes -> larger and lighter
+  const lens=chars.map(c=>c.strokes?inkLen(c.strokes):0).filter(Boolean).sort((a,b)=>a-b);
+  const med=lens.length?lens[lens.length>>1]:1;
+  let accent=0,load=1,sinceDip=0,prevSize=1,prevTilt=0;
+  const items=chars.map((c,i)=>{
+    const L=c.strokes?inkLen(c.strokes):med;
+    const z=Math.max(-1,Math.min(1,(L-med)/med));
+    // rhythm: now and then one character heavier, one lighter
+    let acc=0;if(--accent<=0&&r()<0.5){acc=r()<0.5?1:-1;accent=3+Math.floor(r()*3)}
+    // neighbours do not match: a big character is followed by a smaller one and the other way round
+    let size=1+vary*(0.26*z+0.06*acc)+gauss(r)*0.04*vary;
+    size-=vary*0.45*(prevSize-1);prevSize=size;
+    // dipping the brush: fresh ink is dark and full, then it thins and dries until the next dip
+    if(i>0&&(load<0.38||(sinceDip>=3&&r()<0.3))){load=1;sinceDip=0}
+    const fresh=load;load-=L/med*(0.11+o.speed*0.08)*(0.8+r()*0.4);sinceDip++;
+    // lean alternates from one character to the next, so the column keeps its balance (欹正相生)
+    const tilt=-0.6*prevTilt+gauss(r)*1.4*(o.form??0.5);prevTilt=tilt;
+    const co=Object.assign({},o,{tilt,
+      press:Math.max(0,Math.min(1,o.press-vary*0.28*z+vary*0.15*acc+(fresh-0.65)*0.35)),
+      speed:Math.min(1,o.speed+(1-fresh)*0.35),baseSpeed:o.speed,
+      alpha:0.98-(1-fresh)*0.34});
+    const st=c.strokes?writeChar(c.strokes,h,r,co):null,w=st?{st,ln:links(st,r,co)}:null;
+    // gap after this character: varies, and some pairs sit close like one breath
+    const gapF=r()<0.25?0.35:0.6+r()*0.8;
+    return{c:c.c,w,o:co,size,b:w?wbox(w):null,gapF,dip:sinceDip===1};
+  });
+  // canvas
+  const cv=$('sheet'),W=Math.min(720,$('sheetwrap').clientWidth||$('sheets').clientWidth||360);
+  const right=W*0.07,signW=sign||seal?W*0.13:0,left=W*0.06+signW,aw=W-right-left,n=items.length;
+  const heightOf=(it,u)=>it.b?(it.b.y1-it.b.y0)*u*0.86*it.size/256:u*0.6;
+  const gapOf=(it,u)=>u*(0.04+space*0.22)*it.gapF;
+  // columns flow down by the real height of each character, so rows do not line up like a grid
+  const flow=(u,ah)=>{const cols=[[]];let y=0;for(const it of items){const hh=heightOf(it,u);if(y>0&&y+hh>ah){cols.push([]);y=0}cols.at(-1).push(it);y+=hh+gapOf(it,u)}return cols};
+  let best=null;
+  for(let c=1;c<=n;c++){
+    const u=aw/c*0.98,T=items.reduce((t,it)=>t+heightOf(it,u)+gapOf(it,u),0);
+    let ah=T/c*1.02;for(let t=0;t<40&&flow(u,ah).length>c;t++)ah*=1.03;
+    const H=ah/0.855,sc=Math.abs(H/W-1.45)+(u>W*0.45?1:0)+(H>W*2.3?1:0);
+    if(!best||sc<best.sc)best={sc,c,u,ah};
+  }
+  // columns sit a little closer than the characters are wide; each character then moves
+  // sideways just enough to clear the column on its right, so they interlock
+  const cols=best.c,u=best.u,colW=aw/cols*(1-vary*0.16);
+  const columns=flow(u,best.ah);
+  const H=Math.round(best.ah/0.855);
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.height=H+'px';
+  const ctx=cv.getContext('2d');const px=cv.width/W;
+  const top=H*0.085;
+  sheetCur.items=items;sheetCur.o=o;sheetCur.ctx=ctx;sheetCur.links=[];
+  const bandH=Math.max(2,u/14),edges=[];       // per column: band -> leftmost ink x
+  const profile=(it,sc,y)=>{const m=new Map();for(const s of it.w.st)for(const p of s.pts){
+    const Y=p.y*sc+(y-it.b.y0*sc),X=(p.x-it.b.cx)*sc,hw=p.w/2*sc;
+    for(let b=Math.floor((Y-hw)/bandH);b<=Math.floor((Y+hw)/bandH);b++){const e=m.get(b);if(e){e[0]=Math.min(e[0],X-hw);e[1]=Math.max(e[1],X+hw)}else m.set(b,[X-hw,X+hw])}}
+    return m};
+  const colEnd=[],colAxis=[];let maxR=-1e9;
+  columns.forEach((col,j)=>{
+    const ph=r()*6.28,fr=0.7+r()*0.6,axis0=W-right-(j+0.5)*colW-(aw/cols-colW)*0.5;
+    const myEdge=new Map(),nbr=edges[j-1];edges[j]=myEdge;let carry=0;
+    // a column may start a little lower or higher than its neighbour
+    let y=top+(j?gauss(r)*u*0.06*vary:0),prev=null;
+    col.forEach(it=>{
+      const sc=u*0.86*it.size/256,hh=heightOf(it,u);
+      let ax=axis0+Math.sin(ph+(y-top)/best.ah*fr*6.28)*sway*u*0.09+gauss(r)*sway*u*0.015-carry;
+      if(it.w){
+        const pr=profile(it,sc,y);
+        if(nbr){
+          // how far this character's right side reaches into the right-hand column, height by height
+          // positive: it must move left to clear; negative: there is room to lean into the gap
+          let need=-Infinity;const clear=u*0.06;
+          for(const[b,[,xr]]of pr)for(const bb of[b-1,b,b+1]){const L=nbr.get(bb);if(L!==undefined)need=Math.max(need,ax+xr+clear-L)}
+          if(need>0){const sh=Math.min(need,u*0.5);ax-=sh;carry=carry*0.5+sh*0.45}   // the column drifts a little instead of jumping back
+          else{if(need>-Infinity)ax-=Math.max(need,-u*0.2)*0.7*vary;carry*=0.5}
+        }
+        for(const[b,[xl,xr]]of pr){const v=ax+xl,e=myEdge.get(b);myEdge.set(b,e===undefined?v:Math.min(e,v));maxR=Math.max(maxR,ax+xr)}
+        it.sc=sc*px;it.ox=(ax-it.b.cx*sc)*px;it.oy=(y-it.b.y0*sc)*px;
+        const m=u*0.12;it.region=[(ax-u*0.75-m)*px,(y-m)*px,(u*1.5+2*m)*px,(hh+2*m)*px];
+        // thread between characters when writing fast
+        // only when the last stroke ends low in the character and the next character starts
+        // high and nearly straight below it, as a real brush would carry on
+        if(prev&&prev.w&&!it.dip&&o.speed>0.45&&r()<o.speed*1.1-0.35){
+          const pl=prev.w.st.at(-1).pts,nf=it.w.st[0].pts,a=pl.at(-1),b=nf[0];
+          const endLow=(a.y-prev.b.y0)/(prev.b.y1-prev.b.y0)>0.6,startHigh=(b.y-it.b.y0)/(it.b.y1-it.b.y0)<0.35;
+          const A={x:a.x*prev.sc+prev.ox,y:a.y*prev.sc+prev.oy},B={x:b.x*it.sc+it.ox,y:b.y*it.sc+it.oy};
+          if(endLow&&startHigh&&Math.abs(B.x-A.x)<u*0.3*px){
+            const l=makeLink(A,dirOf(pl,true),B,dirOf(nf,false),u*0.7*px,r);
+            if(l){l.lw=Math.max(1,u*0.016*px);sheetCur.links.push({after:it,l})}
+          }
+        }
+      }else{it.miss={x:ax*px,y:(y+hh/2)*px,s:hh*0.9*px}}
+      y+=hh+gapOf(it,u);prev=it;
+    });
+    colEnd[j]=y-(col.length?gapOf(col.at(-1),u):0);colAxis[j]=axis0;
+  });
+  // signature (落款) and seal, placed by where the text ends:
+  // under the last column when that column is short, otherwise in a column of its own beside it,
+  // starting lower than the text and ending above its bottom
+  const last=columns.length-1,lastEnd=colEnd[last],textBottom=Math.max(...colEnd);
+  const so=Object.assign({},o,{press:o.press*0.6,mess:Math.min(1,o.mess+0.15),speed:Math.min(1,o.speed+0.15),alpha:0.92});
+  const sig=signC.filter(c=>!c.space).map(c=>{const st=c.strokes?writeChar(c.strokes,h,r,so):null,w=st?{st,ln:[]}:null;return{c:c.c,w,o:so,b:w?wbox(w):null}});
+  const sealN=seal?sealC.length:0,colsS=sealN>2?2:1,rowsS=Math.ceil(sealN/colsS)||1;
+  const sealDims=su=>{const sz=su*1.05;return[sz*(colsS===1?0.62:1),sz*(rowsS===1&&colsS===1?0.62:1)]};
+  const sh_=(it,su)=>it.b?(it.b.y1-it.b.y0)*su*0.9/256:su*0.6;
+  const total=su=>sig.reduce((t,it)=>t+sh_(it,su)+su*0.12,0)+(seal?su*0.45+sealDims(su)[1]:0);
+  let su=u*0.42,sy,axisX,nbrE,mode;
+  if(lastEnd<top+best.ah*0.55&&total(su)<=textBottom-(lastEnd+u*0.55)){
+    mode='under';sy=lastEnd+u*0.55;axisX=colAxis[last]-u*0.08;nbrE=edges[last-1];
+  }else{
+    mode='beside';sy=top+u*(0.3+0.3*r());
+    while(total(su)>textBottom-sy&&su>u*0.2)su*=0.93;
+    axisX=colAxis[last]-colW*0.62;nbrE=edges[last];
+  }
+  let carry=0,minL=1e9,sAx=axisX;
+  sheetCur.sign=sig.map(it=>{
+    const sc=su*0.9/256,hh=sh_(it,su);
+    let ax=axisX-carry;
+    if(it.w){
+      const pr=profile(it,sc,sy);
+      if(nbrE){let need=-Infinity;for(const[b,[,xr]]of pr)for(const bb of[b-1,b,b+1]){const L=nbrE.get(bb);if(L!==undefined)need=Math.max(need,ax+xr+su*0.35-L)}
+        if(need>0){ax-=need;carry=carry*0.5+need*0.5}else{if(need>-Infinity)ax-=Math.max(need,-u*0.12)*0.5;carry*=0.5}}
+      let xl=Infinity;for(const[,[a]]of pr)xl=Math.min(xl,a);
+      if(ax+xl<W*0.035)ax=W*0.035-xl;minL=Math.min(minL,ax+xl);
+      it.sc=sc*px;it.ox=(ax-it.b.cx*sc)*px;it.oy=(sy-it.b.y0*sc)*px;it.region=[(ax-su)*px,(sy-su*0.2)*px,su*2*px,(hh+su*0.4)*px];
+    }else it.miss={x:ax*px,y:(sy+hh/2)*px,s:hh*px};
+    sAx=ax;sy+=hh+su*0.12;return it;
+  });
+  sheetCur.seal=null;
+  if(seal){
+    const[sw,shh]=sealDims(su);const x=Math.max(W*0.035,sAx-sw/2);minL=Math.min(minL,x);
+    sheetCur.seal={x:x*px,y:(sy+su*0.33)*px,w:sw*px,h:shh*px,chars:sealC,colsS,rowsS,r:rng(sheetCur.seed^0x5ea1)};
+  }
+  // centre the whole piece so the side margins match
+  for(const e of edges)for(const v of e.values())minL=Math.min(minL,v);
+  const dx=Math.max(-W,Math.min(W,((W-maxR)-minL)/2))*px;
+  if(Math.abs(dx)>0.5){
+    const mv=it=>{if(it.w){it.ox+=dx;it.region[0]+=dx}else if(it.miss)it.miss.x+=dx};
+    items.forEach(mv);sheetCur.sign.forEach(mv);
+    for(const L of sheetCur.links)for(const k of['a','b','c1','c2'])L.l[k]={x:L.l[k].x+dx,y:L.l[k].y};
+    if(sheetCur.seal)sheetCur.seal.x+=dx;
+  }
+  const miss=[...chars,...signC,...sealC].filter(c=>!c.space&&!c.strokes).map(c=>c.c);
+  $('status').textContent=miss.length?`数据里没有这些字：${[...new Set(miss)].join(' ')}（用灰色字占位）`:'';
+  paintSheet();
+  persist();
+}
+function paintSheetBg(){
+  const ctx=sheetCur.ctx,cv=ctx.canvas;ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+  ctx.fillStyle='#fdfcf8';ctx.fillRect(0,0,cv.width,cv.height);
+}
+function drawItem(it,upto=Infinity){
+  const ctx=sheetCur.ctx;
+  if(it.miss){ctx.fillStyle='#b9b1a3';ctx.font=`${it.miss.s}px "Noto Serif SC",serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(it.c,it.miss.x,it.miss.y);return}
+  it.w.st.forEach((s,i)=>{if(i<upto)drawStroke(ctx,s,s.pts.length,it.sc,it.ox,it.oy,it.o,it.region)});
+  it.w.ln.forEach(l=>{const i=it.w.st.findIndex(s=>s.pts.at(-1)===l.a);if(i+1<upto)drawLink(ctx,l,it.sc,it.ox,it.oy,it.o)});
+}
+function drawSeal(){
+  const S=sheetCur.seal;if(!S)return;
+  const ctx=sheetCur.ctx,r=S.r;
+  const c=document.createElement('canvas');c.width=Math.ceil(S.w);c.height=Math.ceil(S.h);const x=c.getContext('2d');
+  x.fillStyle='#c8321f';x.beginPath();x.roundRect?x.roundRect(0,0,c.width,c.height,c.width*0.06):x.rect(0,0,c.width,c.height);x.fill();
+  // worn edges
+  x.globalCompositeOperation='destination-out';
+  for(let i=0;i<40;i++){x.beginPath();const e=r()*4|0,t=r();const px_=e<2?t*c.width:(e===2?0:c.width),py=e>=2?t*c.height:(e===0?0:c.height);x.arc(px_,py,r()*c.width*0.03,0,6.28);x.fill()}
+  // characters cut out in white: right column first, top to bottom
+  const cw=c.width/S.colsS,ch=c.height/S.rowsS,so={tool:'pen',color:'#000',alpha:1,mess:0.1,slant:0.5,press:1,speed:0,lr:0,tb:0,gap:0,stag:0};
+  const hz={rise:0,narrow:1,tight:1,lenBias:1,curl:0.2,weight:2.6,hookLong:0.5,lrB:0,tbB:0,gapB:0,stagB:0};
+  S.chars.forEach((ch_,i)=>{
+    const col=S.colsS-1-Math.floor(i/S.rowsS),row=i%S.rowsS;
+    if(!ch_.strokes)return;
+    const w=writeChar(ch_.strokes,hz,r,so);const sc=Math.min(cw,ch)*0.95/256;
+    const ox=col*cw+cw/2-128*sc,oy=row*ch+ch/2-128*sc;
+    w.forEach(s=>drawStroke(x,s,s.pts.length,sc,ox,oy,so));
+  });
+  x.globalCompositeOperation='source-over';
+  ctx.globalAlpha=0.92;ctx.drawImage(c,S.x,S.y);ctx.globalAlpha=1;
+}
+function paintSheet(){
+  paintSheetBg();
+  for(const it of sheetCur.items){drawItem(it);for(const L of sheetCur.links)if(L.after===it)drawLink(sheetCur.ctx,L.l,1,0,0,it.o)}
+  sheetCur.sign.forEach(it=>drawItem(it));
+  drawSeal();
+}
+async function animateSheet(){
+  if(!sheetCur)return;
+  const tok=++animToken,ctx=sheetCur.ctx,o=sheetCur.o;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('anim').disabled=true;paintSheetBg();
+  const all=[...sheetCur.items,...sheetCur.sign];
+  for(const it of all){
+    if(tok!==animToken)break;
+    const L=sheetCur.links.find(L=>L.after===it);
+    if(L&&!reduce){for(let f=0.1;f<=1.001;f+=0.15){drawLink(ctx,L.l,1,0,0,it.o,f);await new Promise(r=>requestAnimationFrame(r))}}
+    if(!it.w){drawItem(it);continue}
+    const [rx,ry,rw,rh]=it.region.map(Math.round);
+    for(const s of it.w.st){
+      const snap=document.createElement('canvas');snap.width=Math.max(1,rw);snap.height=Math.max(1,rh);snap.getContext('2d').drawImage(ctx.canvas,rx,ry,rw,rh,0,0,rw,rh);
+      const dur=reduce?0:Math.max(70,Math.min(260,s.len*(3.5-o.speed*2)));const t0=performance.now();
+      await new Promise(res=>{const step=now=>{
+        if(tok!==animToken)return res();
+        const f=dur?Math.min(1,(now-t0)/dur):1;
+        ctx.clearRect(rx,ry,rw,rh);ctx.drawImage(snap,0,0,rw,rh,rx,ry,rw,rh);
+        drawStroke(ctx,s,Math.ceil(s.pts.length*(f*f*(3-2*f))),it.sc,it.ox,it.oy,it.o,it.region);
+        f<1?requestAnimationFrame(step):res()};requestAnimationFrame(step)});
+      const l=it.w.ln.find(l=>l.a===s.pts.at(-1));if(l)drawLink(ctx,l,it.sc,it.ox,it.oy,it.o);
+      if(!reduce)await new Promise(r=>setTimeout(r,20+30*(1-o.speed)));
+    }
+  }
+  if(tok===animToken)drawSeal();
+  $('anim').disabled=false;
+}
+
+/* save */
+let dl=null;
+(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}})();
+function composite(){
+  const S=current.S,pad=24,px=2;
+  const rows=current.cells.map(cs=>cs.length);
+  const w=Math.min(rows[0],8)*S+pad*2, lines=Math.ceil(rows[0]/8);
+  const H=current.cells.length*(lines*S+28)+pad*2;
+  const c=document.createElement('canvas');c.width=w*px;c.height=H*px;
+  const x=c.getContext('2d');x.scale(px,px);x.fillStyle='#fdfcf8';x.fillRect(0,0,w,H);
+  x.fillStyle='#8b8478';x.font='13px sans-serif';
+  current.cells.forEach((cs,vi)=>{
+    const y0=pad+vi*(lines*S+28);x.fillText(`第 ${vi+1} 遍`,pad,y0+14);
+    cs.forEach((cv,ci)=>{
+      const cx=pad+(ci%8)*S,cy=y0+20+Math.floor(ci/8)*S;
+      if(cv)x.drawImage(cv,cx,cy,S,S);
+      else if(current.chars[ci]&&!current.chars[ci].space){x.fillStyle='#c9c1b3';x.font=`${S*0.5}px serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(current.chars[ci].c,cx+S/2,cy+S/2);x.textAlign='start';x.textBaseline='alphabetic';x.font='13px sans-serif';x.fillStyle='#8b8478'}
+    });
+  });
+  return c;
+}
+$('save').addEventListener('click',async()=>{
+  const sheetMode=state.mode==='sheet';
+  if(sheetMode?!sheetCur:!current)return;
+  const c=sheetMode?$('sheet'):composite();
+  const name=sheetMode?`${[...$('poem').value].filter(c=>/\p{L}/u.test(c)).slice(0,8).join('')}-整幅.png`:`${current.text.slice(0,8)}-手写.png`;
+  if(dl){
+    try{
+      const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+      await dl.save({filename:name,data:blob});
+      $('status').textContent='图片已交给浏览器保存。';return;
+    }catch(e){if(e&&e.code==='declined'){$('status').textContent='没有保存。';return}}
+  }
+  // on its own site (not inside Claude): download directly, except on iPhone and iPad,
+  // where long-pressing the picture saves it to Photos
+  const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!window.claude&&!ios){
+    const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+    if(blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return}
+  }
+  $('shotimg').src=c.toDataURL('image/png');$('shot').classList.add('on');$('shotclose').focus();
+});
+$('shotclose').addEventListener('click',()=>$('shot').classList.remove('on'));
+$('shot').addEventListener('click',e=>{if(e.target.id==='shot')$('shot').classList.remove('on')});
+
+/* events */
+const go=fresh=>state.mode==='sheet'?renderSheet(fresh):render(fresh);
+$('form').addEventListener('submit',e=>{e.preventDefault();go(true)});
+let tm;
+for(const s of SL)$(s.id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>go(false),state.mode==='sheet'?150:60)});
+for(const id of['sign','seal'])$(id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>go(false),300)});
+$('n').addEventListener('change',()=>render(true));
+$('anim').addEventListener('click',()=>state.mode==='sheet'?animateSheet():animate());
+$('newhand').addEventListener('click',()=>{state.hand=newSeed();go(true)});
+function setMode(m){
+  state.mode=m;const sh=m==='sheet';
+  $('mSingle').setAttribute('aria-pressed',!sh);$('mSheet').setAttribute('aria-pressed',sh);
+  $('txt').hidden=sh;$('poem').hidden=!sh;$('signrow').hidden=!sh;$('sheets').hidden=sh;$('sheetwrap').hidden=!sh;$('nlab').hidden=sh;$('zf').hidden=!sh;
+  $('status').textContent='';
+}
+$('mSingle').addEventListener('click',()=>{setMode('single');render(true)});
+$('mSheet').addEventListener('click',()=>{setMode('sheet');renderSheet(true)});
+setMode(state.mode==='sheet'?'sheet':'single');
+function setTool(t){state.tool=t;$('brush').setAttribute('aria-pressed',t==='brush');$('pen').setAttribute('aria-pressed',t==='pen');}
+$('brush').addEventListener('click',()=>{setTool('brush');go(false)});
+$('pen').addEventListener('click',()=>{setTool('pen');go(false)});
+setTool(state.tool);
+let lastW=0;new ResizeObserver(()=>{const w=$('main').clientWidth;if(Math.abs(w-lastW)>40&&(current||sheetCur)){lastW=w;go(false)}else lastW=w}).observe($('main'));
+go(true);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "hanzi",
+  "compatibility_date": "2026-12-01",
+  // 纯静态站：没有 Worker 代码，只托管 public/ 里的文件
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "single-page-application"
+  }
+}
