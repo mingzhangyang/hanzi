@@ -20,6 +20,73 @@
 5. 按笔画类型（横、竖、撇、捺、点、提、钩、折）配写法：提按、转折顿笔、出锋或回锋；笔头是略扁的斜椭圆，所以横细竖粗；墨会轻轻洇开；写快时外侧笔毛先干，出现飞白。
 6. 整幅模式：每列按字的真实高矮往下排，笔画多的字写大写细；相邻字大小错开、欹侧交替；蘸一次墨写几个字，由浓到枯；相邻两列按每一高度上的笔画边缘互相避让、穿插；落款跟着最后一列放，最后左右居中。
 
+## 在其他项目里用：“画一个字”模块
+
+写字的部分是一个独立的 ES 模块 `public/lib/hanzi.js`，不依赖网页，没有构建步骤。网页本身也是用它写字的。给它一个字和一个种子，它就写出这个字、量出墨迹范围，并画到任何 2D 画布上。
+
+在另一个项目里安装（从 GitHub 直接装）：
+
+```sh
+npm install github:mingzhangyang/hanzi
+```
+
+笔画数据要和你的网页放在一起（浏览器只按需取用到的那几份）。把 `node_modules/hanzi/public/data/` 复制到你项目的静态目录，例如 Vite 的 `public/hanzi-data/`。
+
+```js
+import { createLoader, write, draw } from 'hanzi';
+
+const loader = createLoader({ baseUrl: '/hanzi-data/' });
+const strokes = await loader.load('永');           // 数据里没有这个字时是 null
+
+const glyph = write(strokes, { seed: 7, hand: 42, speed: 0.5, form: 0.6 });
+draw(ctx, glyph, { x: 0, y: 0, size: 200 });       // 把 256×256 的字框画成 200 像素见方
+console.log(glyph.box);                             // 墨迹范围和重心，排版时用
+```
+
+一步到位的写法：
+
+```js
+import { drawChar, createLoader } from 'hanzi';
+await drawChar(ctx, '墨', { loader: createLoader({ baseUrl: '/hanzi-data/' }), seed: 1, x: 20, y: 20, size: 160 });
+```
+
+主要接口（类型见 `index.d.ts`）：
+
+| 接口 | 作用 |
+| --- | --- |
+| `createLoader({ baseUrl, fetchChunk })` | 按需加载笔画数据；`load(字)`、`loadMany(文字)` |
+| `write(strokes, options)` | 写一个字，返回纯数据（笔画、连带、墨迹范围），可以保存或传给 Worker |
+| `draw(ctx, glyph, { x, y, size, frac, color })` | 画到画布上；`frac` 从 0 到 1 用来做一笔一笔的动画 |
+| `measure(glyph)` | 墨迹边界和按墨量算的重心 |
+| `makeHand(seed)` | 一个人的写字习惯，同一个数字总是同一个人 |
+| `setCanvasFactory(fn)` | 在 Node 里用 `@napi-rs/canvas` 等库时，告诉模块怎么建草稿画布 |
+
+`write` 的选项（都可省略）：`tool`（`'brush'` 或 `'pen'`）、`mess` 潦草度、`slant` 倾斜、`press` 笔压、`speed` 速度、`side` 笔锋、`form` 结字变化（都是 0 到 1），`lr`、`tb`、`gap`、`stag` 结构（-1 到 1），`tilt` 整字欹侧（度）。
+
+同一个字、同一个 `seed`、同一个 `hand`、同样的选项，每次结果完全相同；换 `seed` 是同一个人再写一遍，换 `hand` 是换一个人。
+
+在 Node 里（例如服务端出图）：
+
+```js
+import { createCanvas } from '@napi-rs/canvas';
+import { readFile } from 'node:fs/promises';
+import { createLoader, setCanvasFactory, write, draw } from 'hanzi';
+
+setCanvasFactory((w, h) => createCanvas(w, h));
+const loader = createLoader({
+  fetchChunk: async (i) => JSON.parse(await readFile(
+    new URL(`../node_modules/hanzi/public/data/d${String(i).padStart(2, '0')}.json`, import.meta.url), 'utf8')),
+});
+```
+
+整幅排版（章法）目前还在 `public/index.html` 里，没有放进模块。
+
+运行模块测试：
+
+```sh
+npm test
+```
+
 ## 本地运行
 
 ```sh
@@ -47,7 +114,10 @@ npm run deploy
 ## 目录
 
 ```
-public/index.html        整个网页（HTML、样式和脚本都在这一个文件里）
+public/index.html        网页（界面、整幅排版），写字部分来自下面的模块
+public/lib/hanzi.js      “画一个字”模块，其他项目可以引用
+index.d.ts               模块的类型说明
+tests/                   模块测试（npm test）
 public/data/d00–d63.json 笔画数据，按字的编码分成 64 份，只加载用到的那几份
 public/data/ARPHICPL.txt 笔画数据的许可证
 scripts/build-data.py    从 hanzi-writer-data 生成 public/data 的脚本
