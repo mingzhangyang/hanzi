@@ -121,7 +121,16 @@ tests/                   模块测试（npm test）
 public/data/d00–d63.json 笔画数据，按字的编码分成 64 份，只加载用到的那几份
 public/data/ARPHICPL.txt 笔画数据的许可证
 scripts/build-data.py    从 hanzi-writer-data 生成 public/data 的脚本
+scripts/make-images.mjs  用本模块画网站图标和分享图（public/icons、public/og.png）
+public/robots.txt、sitemap.xml、manifest.webmanifest  搜索引擎和“添加到主屏幕”用
 wrangler.jsonc           Cloudflare 部署配置
+```
+
+重新生成图标和分享图：
+
+```sh
+npm install --no-save @napi-rs/canvas
+node scripts/make-images.mjs
 ```
 
 重新生成笔画数据：
