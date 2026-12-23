@@ -65,4 +65,4 @@ npm run data
 
 笔画数据来自 [Make Me a Hanzi](https://github.com/skishore/makemeahanzi)，经 [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data) 整理，约 9500 个常用字。它源自 Arphic 字库，按 [Arphic Public License](public/data/ARPHICPL.txt) 使用；`public/data/` 里的数据（包括量出的笔画宽度）是这份数据的衍生，继续按同一许可分发。
 
-代码部分还没有选许可证。
+代码按 [MIT 许可证](LICENSE) 发布；`public/data/` 里的笔画数据不在 MIT 范围内，按 Arphic Public License 分发。

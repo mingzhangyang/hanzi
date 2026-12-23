@@ -11,5 +11,6 @@
   "devDependencies": {
     "hanzi-writer-data": "2.0.1",
     "wrangler": "^4.177.0"
-  }
+  },
+  "license": "MIT"
 }
