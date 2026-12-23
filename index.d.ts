@@ -53,6 +53,7 @@ export interface Glyph {
   box: InkBox;
 }
 
+/** draw() honours the context's current transform, shadow and alpha, like fillText. */
 export interface DrawOptions {
   /** Top-left of the character's square, in canvas pixels. */
   x?: number; y?: number;
@@ -62,8 +63,6 @@ export interface DrawOptions {
   frac?: number;
   color?: string;
   alpha?: number;
-  /** [x, y, w, h] in canvas pixels: limit the work to this area. */
-  region?: [number, number, number, number];
 }
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;

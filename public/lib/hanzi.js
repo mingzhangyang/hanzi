@@ -402,16 +402,21 @@ export function links(strokes,r,opt){
 }
 
 /* ---------- drawing ---------- */
-let tmp=null,tctx=null,canvasFactory=null;
+let tmp=null,tctx=null,gcv=null,gctx=null,canvasFactory=null;
 /** Use your own canvas maker, e.g. node-canvas's createCanvas, where there is no DOM. */
-export function setCanvasFactory(fn){canvasFactory=fn;tmp=null;tctx=null}
+export function setCanvasFactory(fn){canvasFactory=fn;tmp=tctx=gcv=gctx=null}
+function makeCanvas(w,h){
+  const c=canvasFactory?canvasFactory(w,h):typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(w,h):document.createElement('canvas');
+  if(c.width!==w)c.width=w;if(c.height!==h)c.height=h;
+  return c;
+}
 function ensureTmp(w,h){
-  if(!tmp){
-    tmp=canvasFactory?canvasFactory(w,h):typeof OffscreenCanvas!=='undefined'?new OffscreenCanvas(w,h):document.createElement('canvas');
-    if(!canvasFactory&&typeof OffscreenCanvas==='undefined'){tmp.width=w;tmp.height=h}
-    tctx=tmp.getContext('2d');
-  }
+  if(!tmp){tmp=makeCanvas(w,h);tctx=tmp.getContext('2d')}
   if(tmp.width<w||tmp.height<h){tmp.width=Math.max(tmp.width,w);tmp.height=Math.max(tmp.height,h)}
+}
+function ensureGlyphCanvas(w,h){
+  if(!gcv){gcv=makeCanvas(w,h);gctx=gcv.getContext('2d')}
+  if(gcv.width<w||gcv.height<h){gcv.width=Math.max(gcv.width,w);gcv.height=Math.max(gcv.height,h)}
 }
 const INK='#121110',PENINK='#1d2340';
 // region: [x,y,w,h] in canvas pixels limits the work to one character's box
@@ -548,12 +553,23 @@ export function write(strokes,{seed=1,hand=1,...options}={}){
  * pixels (the 256 box is scaled to fit, like a font em). frac 0..1 draws only the first part,
  * for stroke-by-stroke animation. color overrides the ink colour.
  */
-export function draw(ctx,glyph,{x=0,y=0,size=256,frac=1,color,alpha,region}={}){
-  const sc=size/256,o={...glyph.options};
+export function draw(ctx,glyph,{x=0,y=0,size=256,frac=1,color,alpha}={}){
+  const o={...glyph.options};
   if(color)o.color=color;if(alpha)o.alpha=alpha;
+  // Paint the character on its own small canvas at the resolution the target will show it,
+  // then place that canvas with drawImage, so the target's transform (scale, rotation,
+  // translation), shadow and alpha apply exactly as they would to fillText.
+  const t=typeof ctx.getTransform==='function'?ctx.getTransform():{a:1,b:0,c:0,d:1};
+  const k=Math.max(Math.hypot(t.a,t.b),Math.hypot(t.c,t.d))||1;
+  const PAD=0.25,box=size*(1+2*PAD);   // brush ink can reach past the 256 box
+  const px=Math.max(8,Math.min(4096,Math.ceil(box*k)));
+  ensureGlyphCanvas(px,px);
+  gctx.setTransform(1,0,0,1,0,0);gctx.globalAlpha=1;gctx.globalCompositeOperation='source-over';gctx.clearRect(0,0,gcv.width,gcv.height);   // all of it: smoothing samples just past the source rect
+  const sc=px/(256*(1+2*PAD)),off=256*PAD*sc,region=[0,0,px,px];
   const st=glyph.strokes,total=st.length*Math.max(0,Math.min(1,frac));
-  st.forEach((s,i)=>{if(i<total){const part=Math.min(1,total-i);drawStroke(ctx,s,Math.ceil(s.pts.length*part),sc,x,y,o,region)}});
-  if(frac>=1)for(const l of glyph.links)drawLink(ctx,l,sc,x,y,o);
+  st.forEach((s,i)=>{if(i<total){const part=Math.min(1,total-i);drawStroke(gctx,s,Math.ceil(s.pts.length*part),sc,off,off,o,region)}});
+  if(frac>=1)for(const l of glyph.links)drawLink(gctx,l,sc,off,off,o);
+  ctx.drawImage(gcv,0,0,px,px,x-size*PAD,y-size*PAD,box,box);
 }
 /** Load, write and paint in one call. Returns the written glyph, or null when it is not in the data. */
 export async function drawChar(ctx,ch,{loader,seed,hand,x,y,size,color,...options}={}){
