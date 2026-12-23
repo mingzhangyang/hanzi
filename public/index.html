@@ -299,15 +299,18 @@ async function renderSheet(fresh){
     // neighbours do not match: a big character is followed by a smaller one and the other way round
     let size=1+vary*(0.26*z+0.06*acc)+gauss(r)*0.04*vary;
     size-=vary*0.45*(prevSize-1);prevSize=size;
-    // dipping the brush: fresh ink is dark and full, then it thins and dries until the next dip
-    if(i>0&&(load<0.38||(sinceDip>=3&&r()<0.3))){load=1;sinceDip=0}
+    // dipping the brush: fresh ink is dark and full, then it thins and dries until the next dip.
+    // A writer dips before a dense character rather than starving it.
+    if(i>0&&(load<0.38||(z>0.3&&load<0.6)||(sinceDip>=3&&r()<0.3))){load=1;sinceDip=0}
     const fresh=load;load-=L/med*(0.11+o.speed*0.08)*(0.8+r()*0.4);sinceDip++;
     // lean alternates from one character to the next, so the column keeps its balance (欹正相生)
     const tilt=-0.6*prevTilt+gauss(r)*1.4*(o.form??0.5);prevTilt=tilt;
     const co=Object.assign({},o,{tilt,
-      press:Math.max(0,Math.min(1,o.press-vary*0.28*z+vary*0.15*acc+(fresh-0.65)*0.35)),
+      // dense characters are written a little finer, but not so fine that they look faded
+      press:Math.max(o.press*0.6,Math.min(1,o.press-vary*0.16*Math.max(0,z)+vary*0.15*acc+(fresh-0.65)*0.3)),
       speed:Math.min(1,o.speed+(1-fresh)*0.35),baseSpeed:o.speed,
-      alpha:0.98-(1-fresh)*0.34});
+      // dry ink shows as broken, flying-white strokes, not as grey: the tone stays nearly black
+      alpha:0.98-(1-fresh)*0.14});
     const st=c.strokes?writeChar(c.strokes,h,r,co):null,w=st?{st,ln:links(st,r,co)}:null;
     // gap after this character: varies, and some pairs sit close like one breath
     const gapF=r()<0.25?0.35:0.6+r()*0.8;
