@@ -3,9 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>有个性的汉字</title>
+<title>有个性的汉字 · 在线写毛笔字，生成有个性的手写书法</title>
+<meta name="description" content="输入汉字或一首诗，在线写出有个性的楷书毛笔字：同一个字每写一遍都不一样，可调潦草度、笔压、速度和字的结构，整幅模式自动竖排成书法作品，带落款和印章，可存成图片。">
+<meta name="keywords" content="毛笔字生成器,书法生成器,手写字生成,个性签名字体,楷书,在线书法,诗词书法,毛笔字在线制作">
+<link rel="canonical" href="https://hanzi.orangely.xyz/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#c8321f">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="个性汉字">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="有个性的汉字">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:url" content="https://hanzi.orangely.xyz/">
+<meta property="og:title" content="有个性的汉字 · 每写一遍都不一样的毛笔字">
+<meta property="og:description" content="输入汉字或一首诗，程序按书法规律用毛笔写出来：同一个字每次都略有不同，还能竖排成一幅带落款和印章的作品。">
+<meta property="og:image" content="https://hanzi.orangely.xyz/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="程序写出的楷书毛笔字作品《静夜思》">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="有个性的汉字 · 每写一遍都不一样的毛笔字">
+<meta name="twitter:description" content="输入汉字或一首诗，程序按书法规律用毛笔写出来，还能竖排成一幅带落款和印章的作品。">
+<meta name="twitter:image" content="https://hanzi.orangely.xyz/og.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"有个性的汉字","alternateName":"个性汉字","url":"https://hanzi.orangely.xyz/","description":"在线写毛笔字：输入汉字或诗句，按书法结字和章法规律用毛笔写出有个性的楷书，同一个字每次都不一样，可竖排成带落款和印章的书法作品并存成图片。","inLanguage":"zh-CN","applicationCategory":"DesignApplication","operatingSystem":"Any","browserRequirements":"需要支持 JavaScript 和 Canvas 的现代浏览器","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"image":"https://hanzi.orangely.xyz/og.png","license":"https://opensource.org/licenses/MIT"}</script>
 <meta name="claude:search" content="一个用程序写手写汉字的网页。输入汉字后，页面用开源笔画数据加随机变化和毛笔笔压模型把字写出来，同一个字每写一遍都略有不同。可以调潦草度、倾斜、笔压和速度，也能调左右、上下结构的比例、部件松紧和高低，还有整幅模式把一首诗竖排成一幅字，带落款和印章，换一个人的写字习惯，看逐笔书写动画，并把结果存成图片。看起来像白纸上的墨迹手写，类似书法或手写字生成器。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#14110e);--ink:light-dark(#151311,#ece6dc);--soft:light-dark(#5d5850,#a69f93);--line:light-dark(#e4e0d8,#35302a);--panel:light-dark(#f3f1ec,#1e1a16);--red:#c8321f;--paper:#fdfcf8;--paperline:#ece7dc}
@@ -56,6 +82,23 @@ footer a{color:inherit}
 #shot.on{display:flex}
 #shot img{max-width:100%;max-height:75vh;border-radius:6px;background:#fff}
 #shot p{color:#fff;margin:0;text-align:center}
+footer details{margin:10px 0}footer summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
+#jump{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:4;background:var(--ink);color:var(--bg);border-color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.25);display:none}
+#jump.on{display:block}
+@media(max-width:560px){
+  header{padding-top:14px}
+  header p{font-size:14px}
+  .entry{margin:14px 0 10px}
+  .entry input,.entry textarea{flex-basis:100%}
+  .entry button.main{flex:1 1 100%}
+  .mode button{flex:1}
+  .tools button{flex:1 1 auto}
+  .hand{padding:12px 12px 4px;margin:8px -4px 18px}
+  .sign input{width:7.5em}
+  /* the whole sheet fits on one screen, so it can be seen and saved at a glance */
+  #sheet{max-height:calc(100svh - 32px);object-fit:contain}
+}
+footer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 </head>
@@ -112,10 +155,15 @@ footer a{color:inherit}
   </section>
 </main>
 <footer>
-  <p>怎么写出来的：每个字取它的笔画中线，先按笔顺把字拆成左右或上下几块，按结构滑块调各块的大小、间距和高低，再按书法结字的规律变化：找出主笔写得更长更重，其余笔画让着它，中宫收紧、外围舒展，几道横画不等长、不平行，几道竖画有长短、有向背（“结字变化”滑块控制多少）；然后按这个人的习惯整体调形（比如横画往右上扬、字形偏窄），每写一遍再给整字、每一笔、每个点加一点平滑的随机偏移，最后按笔法来写：先认出每一笔是横、竖、撇、捺、点、提、钩还是带折的笔画，横竖起笔先藏锋（笔尖从左上落下再向右下按），行笔略提，转折处顿笔，横画和垂露竖收笔回锋，悬针、撇、提、钩出锋，捺画由轻到重、捺脚再出锋；笔头是略扁的斜椭圆，所以横细竖粗，侧锋越多越明显；墨落纸上会轻轻洇开；写快了外侧笔毛先干，出现飞白和连笔。</p>
+  <p>用程序写毛笔字：输入几个字或一首诗，按楷书笔画和书法规律写出来，同一个字每写一遍都不一样，可以存成图片。</p>
+  <details>
+  <summary>怎么写出来的</summary>
+  <p>单字：每个字取它的笔画中线，先按笔顺把字拆成左右或上下几块，按结构滑块调各块的大小、间距和高低，再按书法结字的规律变化：找出主笔写得更长更重，其余笔画让着它，中宫收紧、外围舒展，几道横画不等长、不平行，几道竖画有长短、有向背（“结字变化”滑块控制多少）；然后按这个人的习惯整体调形（比如横画往右上扬、字形偏窄），每写一遍再给整字、每一笔、每个点加一点平滑的随机偏移，最后按笔法来写：先认出每一笔是横、竖、撇、捺、点、提、钩还是带折的笔画，横竖起笔先藏锋（笔尖从左上落下再向右下按），行笔略提，转折处顿笔，横画和垂露竖收笔回锋，悬针、撇、提、钩出锋，捺画由轻到重、捺脚再出锋；笔头是略扁的斜椭圆，所以横细竖粗，侧锋越多越明显；墨落纸上会轻轻洇开；写快了外侧笔毛先干，出现飞白和连笔。</p>
   <p>整幅模式：竖排从右到左，每列按字的实际高矮往下排，不横向对齐，所以各列字数可以不同；先算每个字的墨量，笔画多的写大写细、笔画少的写小写重，相邻两字大小错开，字的欹侧左右交替、互相扶正；蘸一次墨写几个字，先浓后淡、越写越枯，再蘸；相邻两列靠得比字宽还近，每个字按每一高度上右边一列的笔画边缘左右让位，有空处就往里靠，互相穿插；每列中线按平滑曲线轻轻摆动，字按墨色重心对齐；每隔几个字安排一处轻重对比；写快时上一字的收笔牵丝连到下一字的起笔；最后落款、盖印：最后一列较短时，落款写在它下面的空处；否则另起一列，起头比正文低、结尾不低于正文，靠着最后一列避让，印章盖在落款下面；整幅再左右居中。标点会被略去。</p>
+  </details>
   <p>笔画数据来自 <a href="https://github.com/skishore/makemeahanzi">Make Me a Hanzi</a>，经 <a href="https://github.com/chanind/hanzi-writer-data">hanzi-writer-data</a> 整理，共约 9500 个常用字，按 <a href="data/ARPHICPL.txt">Arphic Public License</a> 使用。数据里没有的字会显示成虚线框。</p>
 </footer>
+<button id="jump" type="button">↑ 看效果</button>
 <div id="shot" role="dialog" aria-label="图片"><img id="shotimg" alt="写好的字"><p>在手机上长按图片可以存到相册</p><button id="shotclose" type="button" style="background:#fff;color:#000;border-color:#fff">关闭</button></div>
 
 <script type="module">
@@ -549,7 +597,16 @@ $('shot').addEventListener('click',e=>{if(e.target.id==='shot')$('shot').classLi
 const go=fresh=>state.mode==='sheet'?renderSheet(fresh):render(fresh);
 $('form').addEventListener('submit',e=>{e.preventDefault();go(true)});
 let tm;
-for(const s of SL)$(s.id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>go(false),state.mode==='sheet'?150:60)});
+for(const s of SL)$(s.id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>go(false),state.mode==='sheet'?150:60);showJump()});
+// On a phone the sliders sit below the writing; after a change, offer a way back up to see it.
+let resultSeen=true,jumpTm;
+const resultEl=()=>state.mode==='sheet'?$('sheetwrap'):$('sheets');
+if('IntersectionObserver' in window){
+  const io=new IntersectionObserver(es=>{for(const e of es)if(e.target===resultEl())resultSeen=e.isIntersecting;if(resultSeen)$('jump').classList.remove('on')},{threshold:0.15});
+  io.observe($('sheets'));io.observe($('sheetwrap'));
+}
+function showJump(){if(resultSeen||!matchMedia('(max-width:700px)').matches)return;$('jump').classList.add('on');clearTimeout(jumpTm);jumpTm=setTimeout(()=>$('jump').classList.remove('on'),6000)}
+$('jump').addEventListener('click',()=>{$('jump').classList.remove('on');resultEl().scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
 for(const id of['sign','seal'])$(id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>go(false),300)});
 $('n').addEventListener('change',()=>render(true));
 $('anim').addEventListener('click',()=>state.mode==='sheet'?animateSheet():animate());

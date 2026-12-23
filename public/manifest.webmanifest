@@ -1,0 +1,16 @@
+{
+  "name": "有个性的汉字",
+  "short_name": "个性汉字",
+  "description": "在线写毛笔字：同一个字每写一遍都不一样，还能竖排成带落款和印章的书法作品。",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#c8321f",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
