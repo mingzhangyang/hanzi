@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>有个性的汉字 · 在线写毛笔字，生成有个性的手写书法</title>
-<meta name="description" content="输入汉字或一首诗，在线写出有个性的毛笔字：七种书风，同一个字每写一遍都不一样，可调笔压、速度和字的结构，整幅模式自动排成条幅、斗方或横披，带落款和印章，可存成图片。">
+<meta name="description" content="输入汉字或一首诗，在线写出有个性的毛笔字：从行楷到小楷八种书风，同一个字每写一遍都不一样，可调笔压、速度和字的结构，整幅模式自动排成条幅、斗方或横披，可选磁青纸泥金和界格，带落款和印章，可存成图片。">
 <meta name="keywords" content="毛笔字生成器,书法生成器,手写字生成,个性签名字体,楷书,在线书法,诗词书法,毛笔字在线制作">
 <link rel="canonical" href="https://hanzi.orangely.xyz/">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -51,16 +51,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 button:disabled{opacity:.5}
 #sheets{display:grid;gap:12px}
 .sheet{background:var(--paper);border-radius:6px;padding:10px 10px 6px;box-shadow:0 1px 0 var(--paperline),0 0 0 1px var(--paperline)}
-.sheet .lab{font-size:13px;color:#8b8478;margin:0 0 2px 2px}
+.sheet .lab{font-size:13px;color:var(--lab,#8b8478);margin:0 0 2px 2px}
 .row{display:flex;flex-wrap:wrap}
 .row canvas{display:block}
 .miss{display:grid;place-items:center;color:#b5ad9f;font:28px/1 serif;border:1px dashed #d4cdbf;border-radius:4px;margin:3px}
 .mode{display:flex;gap:8px;margin-top:16px}.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .entry textarea{flex:1 1 240px;font:600 20px/1.4 "Noto Serif SC","Songti SC",serif;padding:10px 12px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
 .sign{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 8px}.sign label{display:flex;align-items:center;gap:6px;font-size:15px}.sign input{font:16px inherit;font-family:inherit;width:9em;min-height:44px;padding:0 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-#sheetwrap{background:var(--paper);border-radius:6px;box-shadow:0 0 0 1px var(--paperline);max-width:720px;margin:0 auto}#sheet{display:block;width:100%}
+#sheetwrap{background:var(--paper);border-radius:6px;box-shadow:0 0 0 1px var(--paperline);max-width:720px;margin:0 auto;overflow:hidden}#sheet{display:block;width:100%}
 [hidden]{display:none!important}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chips button{padding:0 14px;border-color:var(--line)}.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chips .chips{margin:0}.chips button{padding:0 14px;border-color:var(--line)}.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .tools label{display:flex;align-items:center;gap:6px;font-size:15px}
 select{font:16px inherit;font-family:inherit;min-height:44px;padding:0 8px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -119,7 +119,7 @@ footer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
   </div>
   <form class="entry" id="form">
     <input id="txt" maxlength="24" value="春风十里" aria-label="要写的字" autocomplete="off">
-    <textarea id="poem" rows="3" maxlength="120" aria-label="要写成一幅的诗或句子" hidden>床前明月光，疑是地上霜。举头望明月，低头思故乡。</textarea>
+    <textarea id="poem" rows="3" maxlength="200" aria-label="要写成一幅的诗或句子" hidden>床前明月光，疑是地上霜。举头望明月，低头思故乡。</textarea>
     <button class="main" id="again" type="submit">再写一遍</button>
   </form>
   <div class="sign" id="signrow" hidden>
@@ -128,6 +128,10 @@ footer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
     <label>引首章 <input id="lead" maxlength="3" value="自在" autocomplete="off"></label>
   </div>
   <div class="chips" id="formats" role="group" aria-label="幅式" hidden></div>
+  <div class="chips">
+    <span class="chips" id="papers" role="group" aria-label="纸墨"></span>
+    <button id="grid" type="button" aria-pressed="false" hidden>界格</button>
+  </div>
   <div id="status">正在准备笔画数据…</div>
   <div id="sheets"></div>
   <div id="sheetwrap" hidden><canvas id="sheet" role="img" aria-label="整幅书法"></canvas></div>
@@ -148,7 +152,7 @@ footer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
       <button id="pen" type="button" aria-pressed="false">钢笔</button>
       <button id="newhand" type="button">换一个人</button>
     </div>
-    <p class="note">书风是一整套笔法和体势。选“随人”，每换一个人书风也跟着换；选定一种，换的就是同一路数里的另一个人。</p>
+    <p class="note">书风是一整套笔法和体势。选“随人”，每换一个人书风也跟着换；选定一种，换的就是同一路数里的另一个人。小楷要自己选，“随人”不会碰到。</p>
     <div class="sl" id="sliders"></div>
     <h3>字的结构</h3>
     <p class="note">页面会按笔顺自动把字拆成左右或上下两块（能拆成三块的也会再拆）。包围结构的字，比如“国”“这”，不拆。</p>
@@ -161,13 +165,13 @@ footer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
   </section>
 </main>
 <footer>
-  <p>用程序写毛笔字：输入几个字或一首诗，按笔法、结字和章法的规律写出来，有七种书风，同一个字每写一遍都不一样，可以存成图片。</p>
+  <p>用程序写毛笔字：输入几个字或一首诗，按笔法、结字和章法的规律写出来，有八种书风，同一个字每写一遍都不一样，可以存成图片。</p>
   <details>
   <summary>怎么写出来的</summary>
-  <p>书风：一个人的字不是几个互不相干的随机数，而是一整套路数。页面里有七种：俊逸（取意二王、赵孟頫）、瘦劲（瘦金）、雄厚（颜真卿）、险峻（欧阳询）、方峻（魏碑）、跌宕（米芾、黄庭坚）、朴茂（苏轼）。每个人以一种为主，略带另一种，再加上自己的小习惯。这里只是取其笔意，不是临摹，也不能当作这几家的字来认。</p>
+  <p>书风：一个人的字不是几个互不相干的随机数，而是一整套路数。页面里有八种：俊逸（取意二王、赵孟頫）、瘦劲（瘦金）、雄厚（颜真卿）、险峻（欧阳询）、方峻（魏碑）、跌宕（米芾、黄庭坚）、朴茂（苏轼）、小楷（钟繇、王羲之）。每个人以一种为主，略带另一种，再加上自己的小习惯。这里只是取其笔意，不是临摹，也不能当作这几家的字来认。</p>
   <p>结字：取字的笔画中线，认出每一笔由横、竖、撇、捺、点、提、钩里的哪几段组成；按笔顺拆成左右或上下几块，调大小、间距和高低，窄的左旁写小、抬高，让出右边；找出主笔写长写重，其余让着它；中宫收紧、外围舒展，横不等长也不平行，竖有向背；最后让原来搭在一起的笔画仍旧搭住，字就不会散。</p>
-  <p>笔法：笔头落在纸上是一个带锋尖的水滴，按下去变大，提起来变小，转向时锋尖慢半拍跟过来；一笔的样子就是这个水滴扫过的地方，所以方头、折肩、钩尖、捺脚都是写出来的，不是贴上去的。写得快、连带多的书风，收笔会带出指向下一笔的锋，或者直接牵丝连过去；墨少时外侧笔毛先分开，露出飞白。</p>
-  <p>章法：竖排从右到左，两到四个字一组，遇到标点就断开；一组开头蘸墨，先浓后枯；字的大小、轻重、欹侧前后照应；字距紧、行距宽，每一行沿自己的中线轻轻摆动，长笔可以伸进邻行的空处。最后一行短，落款就写在它下面，否则另起一行；印章盖在落款下面，引首章盖在第一行右边。“自然”幅式让纸跟着字走，条幅、斗方、横披用固定的比例。标点会被略去。</p>
+  <p>笔法：笔头落在纸上是一个带锋尖的水滴，按下去变大，提起来变小，转向时锋尖慢半拍跟过来；一笔的样子就是这个水滴扫过的地方，所以方头、折肩、钩尖、捺脚都是写出来的，不是贴上去的。写得快、连带多的书风，收笔会带出指向下一笔的锋，或者直接牵丝连过去；墨少时外侧笔毛先分开，露出飞白。小楷另有一套：锋尖先切入，横由尖渐重、斜着收住，平捺直下，钩短而含。</p>
+  <p>章法：竖排从右到左，两到四个字一组，遇到标点就断开；一组开头蘸墨，先浓后枯；字的大小、轻重、欹侧前后照应；字距紧、行距宽，每一行沿自己的中线轻轻摆动，长笔可以伸进邻行的空处。最后一行短，落款就写在它下面，否则另起一行；印章盖在落款下面，引首章盖在第一行右边。“自然”幅式让纸跟着字走，条幅、斗方、横披用固定的比例。加了界格，每一行守在自己的格子里，落款也占一格；纸可以是宣纸写墨，也可以是深蓝的磁青纸写泥金。标点会被略去。</p>
   </details>
   <p>笔画数据来自 <a href="https://github.com/skishore/makemeahanzi">Make Me a Hanzi</a>，经 <a href="https://github.com/chanind/hanzi-writer-data">hanzi-writer-data</a> 整理，共约 9500 个常用字，按 <a href="data/ARPHICPL.txt">Arphic Public License</a> 使用。数据里没有的字会显示成虚线框。</p>
 </footer>
@@ -176,7 +180,7 @@ footer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 
 <script type="module">
 import {newSeed,makeHand,STYLES,createLoader,write,drawStroke} from './lib/hanzi.js';
-import {FORMATS,readText,composeSheet,paintPaper,paintItem,paintThread,paintSeal,paintSheet} from './lib/sheet.js';
+import {FORMATS,PAPERS,inkOn,readText,composeSheet,paintGround,paintItem,paintThread,paintSeal,paintSheet} from './lib/sheet.js';
 {
 const $ = i => document.getElementById(i);
 
@@ -201,14 +205,15 @@ $('sliders').innerHTML=sliderHTML(SL.filter(s=>!s.g));
 $('sliders2').innerHTML=sliderHTML(SL.filter(s=>s.g===2));
 $('sliders3').innerHTML=sliderHTML(SL.filter(s=>s.g===3));
 $('styles').innerHTML=[['','随人'],...Object.entries(STYLES).map(([k,s])=>[k,s.name])].map(([k,n])=>`<button type="button" data-style="${k}">${n}</button>`).join('');
+$('papers').innerHTML=Object.entries(PAPERS).map(([k,p])=>`<button type="button" data-paper="${k}">${p.name}</button>`).join('');
 $('formats').innerHTML=Object.entries(FORMATS).map(([k,f])=>`<button type="button" data-format="${k}">${f.name}</button>`).join('');
 
-let state={hand:newSeed(),style:'',format:'auto',tool:'brush',mode:'single'};
+let state={hand:newSeed(),style:'',format:'auto',paper:'xuan',grid:false,tool:'brush',mode:'single'};
 const TEXTS=['txt','poem','sign','seal','lead'],STORE='gxhz2';
 // saved by an earlier version of the page: keep what was typed, not the old slider scale
 try{const old=JSON.parse(localStorage.getItem('gxhz')||'null');if(old&&!localStorage.getItem(STORE))for(const k of['txt','poem','sign','seal'])if(typeof old[k]==='string')$(k).value=old[k]}catch(e){}
 try{const s=JSON.parse(localStorage.getItem(STORE)||'null');if(s){state=Object.assign(state,s.state||{});for(const k in (s.sl||{}))if($(k))$(k).value=s.sl[k];if(s.n)$('n').value=s.n;for(const k of TEXTS)if(typeof s[k]==='string')$(k).value=s[k]}}catch(e){}
-if(!STYLES[state.style])state.style='';if(!FORMATS[state.format])state.format='auto';
+if(!STYLES[state.style])state.style='';if(!FORMATS[state.format])state.format='auto';if(!PAPERS[state.paper])state.paper='xuan';state.grid=state.grid===true;
 function persist(){try{localStorage.setItem(STORE,JSON.stringify({state,sl:Object.fromEntries(SL.map(s=>[s.id,$(s.id).value])),n:$('n').value,...Object.fromEntries(TEXTS.map(k=>[k,$(k).value]))}))}catch(e){}}
 const val=id=>$(id).value/100;
 
@@ -237,7 +242,7 @@ const FAILED='笔画数据没有加载成功，请检查网络后再点一次“
 /* ---------- page ---------- */
 let current=null; // {chars, versions:[[glyph|null]], cells:[[canvas]]}
 let animToken=0;
-function opts(){return{mess:val('mess'),slant:val('slant'),press:val('press'),speed:val('speed'),side:val('side'),form:val('jiezi'),lr:val('lr')*2-1,tb:val('tb')*2-1,gap:val('gap')*2-1,stag:val('stag')*2-1,tool:state.tool}}
+function opts(){return{color:inkOn(state.paper,state.tool),mess:val('mess'),slant:val('slant'),press:val('press'),speed:val('speed'),side:val('side'),form:val('jiezi'),lr:val('lr')*2-1,tb:val('tb')*2-1,gap:val('gap')*2-1,stag:val('stag')*2-1,tool:state.tool}}
 function cellSize(){
   const w=$('sheets').clientWidth-20;
   const n=Math.max(1,[...$('txt').value].length);
@@ -258,7 +263,7 @@ async function render(fresh){
   current.versions=current.seeds.map(sd=>chars.map((c,i)=>c.strokes?write(c.strokes,{...o,hand:h,seed:sd+i*7919}):null));
   const miss=chars.filter(c=>!c.space&&!c.strokes).map(c=>c.c);
   $('status').textContent=miss.length?`数据里没有这些字：${[...new Set(miss)].join(' ')}（用虚线框占位）`:'';
-  const box=$('sheets');box.textContent='';
+  const box=$('sheets'),dyed=state.paper!=='xuan';box.textContent='';box.style.setProperty('--paper',dyed?PAPERS[state.paper].base:'');box.style.setProperty('--paperline',dyed?'#0d1f40':'');box.style.setProperty('--lab',dyed?PAPERS[state.paper].miss:'');
   current.cells=[];
   current.versions.forEach((ver,vi)=>{
     const sh=document.createElement('div');sh.className='sheet';
@@ -330,10 +335,10 @@ async function renderSheet(fresh){
   }catch(e){$('status').textContent=FAILED;return}
   const h=habits();describe(h);
   if(fresh||!sheetCur)sheetCur={seed:newSeed()};
-  const wrap=$('sheetwrap');wrap.style.maxWidth=SHEET_WIDTH[state.format]+'px';
+  const wrap=$('sheetwrap');wrap.style.maxWidth=SHEET_WIDTH[state.format]+'px';wrap.style.background=state.paper==='xuan'?'':PAPERS[state.paper].base;
   const W=wrap.clientWidth||Math.min(SHEET_WIDTH[state.format],$('main').clientWidth-32)||360;
   const piece=composeSheet({chars:parts[0],sign:parts[1],seal:parts[2],lead:parts[3]},
-    {hand:h,options:opts(),seed:(sheetCur.seed^state.hand)>>>0,width:W,vary:val('vary'),sway:val('sway'),space:val('space'),format:state.format});
+    {hand:h,options:opts(),seed:(sheetCur.seed^state.hand)>>>0,width:W,vary:val('vary'),sway:val('sway'),space:val('space'),format:state.format,paper:state.paper,grid:state.grid});
   const cv=$('sheet');cv.width=Math.round(piece.W*DPR);cv.height=Math.round(piece.H*DPR);cv.style.height=piece.H+'px';
   cv.setAttribute('aria-label','整幅书法：'+text.map(c=>c.c).join(''));
   sheetCur.piece=piece;sheetCur.px=cv.width/piece.W;
@@ -346,7 +351,7 @@ async function animateSheet(){
   if(!sheetCur?.piece)return;
   const tok=++animToken,{piece,px}=sheetCur,cv=$('sheet'),ctx=cv.getContext('2d'),speed=val('speed'),still=reduced();
   $('anim').disabled=true;
-  paintPaper(ctx,cv.width,cv.height,piece.seed,px);
+  paintGround(ctx,piece,px);
   const pause=ms=>new Promise(r=>setTimeout(r,still?0:ms));
   const seals=[...piece.seals];
   for(const it of[...piece.items,...piece.sign]){
@@ -374,14 +379,14 @@ function composite(){
   const w=Math.min(rows[0],8)*S+pad*2, lines=Math.ceil(rows[0]/8);
   const H=current.cells.length*(lines*S+28)+pad*2;
   const c=document.createElement('canvas');c.width=w*px;c.height=H*px;
-  const x=c.getContext('2d');x.scale(px,px);x.fillStyle='#fdfcf8';x.fillRect(0,0,w,H);
-  x.fillStyle='#8b8478';x.font='13px sans-serif';
+  const x=c.getContext('2d');x.scale(px,px);const dyed=state.paper!=='xuan',lab=dyed?PAPERS[state.paper].miss:'#8b8478';x.fillStyle=dyed?PAPERS[state.paper].base:'#fdfcf8';x.fillRect(0,0,w,H);
+  x.fillStyle=lab;x.font='13px sans-serif';
   current.cells.forEach((cs,vi)=>{
     const y0=pad+vi*(lines*S+28);x.fillText(`第 ${vi+1} 遍`,pad,y0+14);
     cs.forEach((cv,ci)=>{
       const cx=pad+(ci%8)*S,cy=y0+20+Math.floor(ci/8)*S;
       if(cv)x.drawImage(cv,cx,cy,S,S);
-      else if(current.chars[ci]&&!current.chars[ci].space){x.fillStyle='#c9c1b3';x.font=`${S*0.5}px serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(current.chars[ci].c,cx+S/2,cy+S/2);x.textAlign='start';x.textBaseline='alphabetic';x.font='13px sans-serif';x.fillStyle='#8b8478'}
+      else if(current.chars[ci]&&!current.chars[ci].space){x.fillStyle=dyed?lab:'#c9c1b3';x.font=`${S*0.5}px serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(current.chars[ci].c,cx+S/2,cy+S/2);x.textAlign='start';x.textBaseline='alphabetic';x.font='13px sans-serif';x.fillStyle=lab}
     });
   });
   return c;
@@ -433,11 +438,15 @@ function setStyle(v){state.style=v;press('styles','style',v)}
 function setFormat(v){state.format=v;press('formats','format',v)}
 $('styles').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setStyle(b.dataset.style);go(false);showJump()}});
 $('formats').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setFormat(b.dataset.format);renderSheet(false)}});
-setStyle(state.style);setFormat(state.format);
+function setPaper(v){state.paper=v;press('papers','paper',v)}
+function setGrid(v){state.grid=v;$('grid').setAttribute('aria-pressed',v)}
+$('papers').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setPaper(b.dataset.paper);go(false)}});
+$('grid').addEventListener('click',()=>{setGrid(!state.grid);renderSheet(false)});
+setStyle(state.style);setFormat(state.format);setPaper(state.paper);setGrid(state.grid);
 function setMode(m){
   state.mode=m;const sh=m==='sheet';
   $('mSingle').setAttribute('aria-pressed',!sh);$('mSheet').setAttribute('aria-pressed',sh);
-  $('txt').hidden=sh;$('poem').hidden=!sh;$('signrow').hidden=!sh;$('sheets').hidden=sh;$('sheetwrap').hidden=!sh;$('nlab').hidden=sh;$('zf').hidden=!sh;$('formats').hidden=!sh;
+  $('txt').hidden=sh;$('poem').hidden=!sh;$('signrow').hidden=!sh;$('sheets').hidden=sh;$('sheetwrap').hidden=!sh;$('nlab').hidden=sh;$('zf').hidden=!sh;$('formats').hidden=!sh;$('grid').hidden=!sh;
   $('status').textContent='';
 }
 $('mSingle').addEventListener('click',()=>{setMode('single');render(true)});

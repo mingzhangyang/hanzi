@@ -236,6 +236,10 @@ export function shapeCharacter(strokes,S,o,r){
     if((q.k==='p'||q.k==='n')&&q.L>B.w*0.38&&q.b.y1>B.cy)ext(q.i,'end',v*S.reach*0.09*(0.7+0.6*r()));
     else if(q.k==='v'&&q.b.y1>B.y1-6&&Math.abs(q.cx-B.cx)<B.w*0.25)ext(q.i,'end',v*S.reach*0.07);
   });
+  // 长戈: the slanting hook of 成 城 哉 strides out below the rest
+  if(S.level)sts.forEach(s=>{const[c,g]=s.segs;if(s.segs.length!==2||c.kind!=='c'||g.kind!=='g')return;
+    const a=c.p[0],e=c.p.at(-1),dx=e[0]-a[0],dy=e[1]-a[1];if(dx<dy*0.25||dx>dy*1.3||dy<B.h*0.5)return;
+    const f=1+v*S.level*0.13,m=c.p.length-1;c.p=c.p.map(p=>[a[0]+(p[0]-a[0])*f,a[1]+(p[1]-a[1])*f]);const z=c.p[m];g.p=g.p.map(p=>[p[0]+z[0]-e[0],p[1]+z[1]-e[1]])});
   // 3. horizontals: no two alike in length or tilt; the others are shorter than the main one
   hs.filter(q=>q.i!==main).sort((a,b)=>a.cy-b.cy).forEach((q,j)=>{
     const s=sts[q.i],c=[q.cx,q.cy],k=1-v*(j%2?0.07:0.025)*(0.5+r()),a=((j%2?0.9:-0.7)*(0.5+r())+gauss(r)*0.8*amp)*v*Math.PI/180;
@@ -249,6 +253,11 @@ export function shapeCharacter(strokes,S,o,r){
     else if(g.kind==='v'){const side=clamp((bounds(g.p).cx-B.cx)/(B.w*0.3||1),-1,1);g.p=bend(g.p,t=>(-S.bow*side*0.05+j)*Math.sin(Math.PI*t))}
     else if(g.kind==='p'){const a=S.sweep*0.035+j;g.p=bend(g.p,t=>-a*Math.sin(Math.PI*Math.pow(t,0.85)))}
     else if(g.kind==='n'){const a=S.sweep*0.03+j;g.p=bend(g.p,t=>a*Math.sin(Math.PI*Math.pow(t,1.15)))}
+    if(g.kind==='n'&&S.level&&s.segs.length===1){              // 平捺: straight down and out, without the wave at its head
+      const a=g.p[0],b=g.p.at(-1),flatness=smooth(0.62,0.3,Math.abs(b[1]-a[1])/(b[0]-a[0]||1)),m=g.p.length-1,sag=0.055*flatness+0.03;
+      const top=[a[0]+4*flatness,a[1]-13*flatness],end=[b[0],b[1]+3*flatness],n=[-(end[1]-top[1]),end[0]-top[0]];
+      g.p=g.p.map((p,i)=>{const t=i/m,k=sag*Math.sin(Math.PI*Math.pow(t,1.25)),f=S.level*(0.35+0.6*flatness);
+        return[lerp(p[0],lerp(top[0],end[0],t)+n[0]*k,f),lerp(p[1],lerp(top[1],end[1],t)+n[1]*k,f)]})}
   }});
   // 5. posture: the centre is drawn in, the outside reaches out, the right shoulder rises (斜画紧结)
   const C=[B.cx,B.y0+B.h*0.46],R0=Math.max(B.w,B.h)/2||1,pull=v*S.core*(0.085+0.03*r());

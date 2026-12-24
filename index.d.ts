@@ -4,8 +4,8 @@
 /** One stroke from the data: its centre line as [x, y] points, with the Kaiti width at 13 places. */
 export type DataStroke = Array<[number, number]> & { fw?: number[] };
 
-/** 书风: 俊逸 瘦劲 雄厚 险峻 方峻 跌宕 朴茂. */
-export type StyleId = 'junyi' | 'shoujin' | 'xionghou' | 'xianjun' | 'fangzhuo' | 'diedang' | 'pumao';
+/** 书风: 俊逸 瘦劲 雄厚 险峻 方峻 跌宕 朴茂 小楷. 小楷 (xiaokai) is only used when asked for, never picked by a seed. */
+export type StyleId = 'junyi' | 'shoujin' | 'xionghou' | 'xianjun' | 'fangzhuo' | 'diedang' | 'pumao' | 'xiaokai';
 
 /**
  * A writer: a style and stable habits. makeHand(seed) gives the same hand for the same seed.

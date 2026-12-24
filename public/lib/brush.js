@@ -14,6 +14,8 @@ const END=[-0.42,-0.91];        // where it stands when a horizontal is pressed 
 const cubic=(a,b,c,d,t)=>{const u=1-t;return[0,1].map(i=>u*u*u*a[i]+3*u*u*t*b[i]+3*u*t*t*c[i]+t*t*t*d[i])};
 const quad=(a,b,c,t)=>{const u=1-t;return[0,1].map(i=>u*u*a[i]+2*u*t*b[i]+t*t*c[i])};
 
+const short=(L,b)=>smooth(b*1.2,b*7,L);          // a short horizontal has no room for a full ending
+
 /* One stroke. S: style, R: half width of a vertical stroke, cue: how it is entered and left. */
 function trace(s,S,o,R,cue,r){
   const pts=[],segs=s.segs,wob=noise2((r()*1e9)|0),rough=0.025+0.05*o.mess;
@@ -44,10 +46,14 @@ function trace(s,S,o,R,cue,r){
     if(g.kind==='n'&&last){
       // 捺: press down at the ankle, then turn flat for the foot
       let q=0,acc=0;const part=total*(first?0.77:0.7);while(q<p.length-2&&acc<part){acc+=dist(p[q],p[q+1]);q++}
-      const d=dirTo(p[Math.max(0,q-6)],p[q]),fl=unit(d[0],d[1]*0.30-0.02),L=Math.max(R*2.6*S.foot/1.5,total-acc+R*0.55),a=p[q],c=[a[0]+d[0]*L*0.22,a[1]+d[1]*L*0.22],b=[c[0]+fl[0]*L*0.78,c[1]+fl[1]*L*0.78];
+      const d=dirTo(p[Math.max(0,q-6)],p[q]),fl=unit(d[0],d[1]*0.30-0.02-0.05*S.level),L=Math.max(R*2.6*S.foot/1.5,total-acc+R*0.55),a=p[q],c=[a[0]+d[0]*L*0.22,a[1]+d[1]*L*0.22],b=[c[0]+fl[0]*L*0.78,c[1]+fl[1]*L*0.78];
       p=[...p.slice(0,q),...Array.from({length:16},(_,i)=>quad(a,c,b,i/15))];kf=acc/(acc+polyLen(p.slice(q)));
     }
     const L=polyLen(p),m=p.length;let at=0;
+    // 尖入: the point touches first, up and to the left, and cuts in
+    const cutIn=first&&!cue.enter&&(g.kind==='v'||g.kind==='p'||g.kind==='c')?S.wedge:0;
+    if(cutIn){const b=base(dirTo(p[0],p[Math.min(6,m-1)])),v=g.kind==='p'?[-0.45,-0.95]:[-0.95,-0.62];
+      for(let i=0;i<4;i++){const t=i/4,k=(1-t)*b*1.35*cutIn;put([p[0][0]+v[0]*k,p[0][1]+v[1]*k],b*(0.05+0.62*t),{e:1+0.3*t})}}
     const from=pts.length;
     for(let i=0;i<m;i++){
       if(i)at+=dist(p[i-1],p[i]);
@@ -58,12 +64,14 @@ function trace(s,S,o,R,cue,r){
       if(g.kind==='h'||g.kind==='v'||g.kind==='c')w*=1-S.waist*Math.pow(Math.sin(Math.PI*clamp(t*1.02,0,1)),1.4)*smooth(18,60,L);
       if(first&&g.kind!=='n'&&g.kind!=='d'){                     // the head
         const lead=cue.enter?0.3:lerp(0.92,0.3,S.open);
-        w*=(lead+(1-lead)*smooth(0,b*1.5,at))*(1+S.press*bump(at,b*1.1,b*1.5));
+        if(S.wedge&&g.kind==='h')w*=lerp(lead+(1-lead)*smooth(0,b*1.5,at),0.05+1.0*Math.pow(clamp(at/Math.max(b*3,L*(last?0.86:0.6)),0,1),0.62),S.wedge);   // 渐重: a horizontal is a wedge
+        else if(cutIn)w*=lerp(lead,0.8,cutIn)+(1-lerp(lead,0.8,cutIn))*smooth(0,b*1.2,at);
+        else w*=(lead+(1-lead)*smooth(0,b*1.5,at))*(1+S.press*bump(at,b*1.1,b*1.5));
       }
       if(!first&&!cutA)w*=1+S.shoulder*0.9*bump(at,0,b*1.6);     // coming out of a pressed corner
       switch(g.kind){
-        case 'h':if(last)w*=1+S.settle*0.22*bump(rem,0,b*3.2);break;
-        case 'v':if(last){if(cue.needle)w*=1-0.985*Math.pow(smooth(L*0.48,L,at),1.25);else w*=1+S.settle*0.14*bump(rem,b*0.6,b*2.4)}
+        case 'h':if(last)w*=1+S.settle*0.22*(1-S.wedge)*bump(rem,0,b*3.2);break;
+        case 'v':if(last){if(cue.needle)w*=1-0.985*Math.pow(smooth(L*0.48,L,at),1.25);else w*=1+S.settle*0.14*(1-S.wedge)*bump(rem,b*0.6,b*2.4)-0.16*S.wedge*smooth(0.5,1,t)}
           else if(next&&next.kind==='g')w*=1+0.10*bump(rem,0,b*2);break;
         case 'c':w*=1+0.16*smooth(0.6,1,t)*(1+S.settle);break;
         case 'p':{const t0=0.16,u=clamp((t-t0)/(1-t0),0,1);if(last)w*=0.985*Math.pow(1-u,0.62+0.3*(1-S.taper))*(1-0.12*Math.sin(Math.PI*u))+0.015;break}
@@ -71,12 +79,14 @@ function trace(s,S,o,R,cue,r){
         case 'n':{if(!last){w=1;break}                          // light in, heavier and heavier, then the point leaves flat
           const lead=cue.enter?0.2:0.34;
           if(t<kf)w=lead+(S.foot-lead)*Math.pow(t/kf,1.15);
-          else{const u=(t-kf)/(1-kf);w=S.foot*(0.985*Math.pow(1-u,0.86)+0.015);const x=(S.foot-w)*b*0.8;q=[q[0]-d[1]*x,q[1]+d[0]*x]}
+          else{const u=(t-kf)/(1-kf);w=S.foot*(0.985*Math.pow(1-u,0.86)+0.015);const x=(S.foot-w)*b*lerp(0.8,-0.1,S.level);q=[q[0]-d[1]*x,q[1]+d[0]*x]}
           break}
-        case 'd':{const lead=lerp(0.62,0.3,S.open);w=lead+(1.2+0.25*Math.min(1,S.settle)-lead)*smooth(-0.1,0.82,t);e=1+0.8*(1-t)*(0.5+0.5*S.open);break}
+        case 'd':{const lead=lerp(lerp(0.62,0.3,S.open),0.04,S.wedge);w=lead+(1.2+0.25*Math.min(1,S.settle)-lead)*smooth(-0.1,0.82,t);e=1+0.8*(1-t)*(0.5+0.5*S.open);break}
       }
       if(joint&&!cutB)w*=1+S.shoulder*0.35*bump(rem,0,b*1.2);
-      put(q,b*w,e?{e}:{});
+      // 顺势挑起: towards the end of a horizontal, or its corner, the point swings up little by little
+      let hold;if(S.wedge>0.5&&g.kind==='h'&&(last||joint)){const k=smooth(b*4.2,0,rem)*short(L,b);if(k>0){hold=[lerp(-0.92,END[0],k),lerp(-0.4,END[1],k)];e=1+(last?0.52:0.34)*k*k;w*=1+0.10*k}}
+      put(q,b*w,hold?{e,hold}:e?{e}:{});
     }
     if(kf<1){const q=pts.slice(from);for(let k=0;k<4;k++)for(let i=1;i<q.length-1;i++)for(const f of['x','y','w'])q[i][f]=(q[i-1][f]+2*q[i][f]+q[i+1][f])/4}   // no knot at the ankle
     const E=p.at(-1),d=dirTo(p[Math.max(0,m-6)],E),b=base(d);
@@ -90,13 +100,16 @@ function trace(s,S,o,R,cue,r){
       // 方折: step up and out, press down, then turn
       const out=unit(d[0]-dn[0],d[1]-dn[1]),k=S.square*0.34*big,pr=1+S.shoulder;
       if(!cutB||S.square>0.45){const down=d[0]>0.5&&dn[1]>0.4;
-        if(down){put([E[0]+out[0]*k,E[1]+out[1]*k],lerp(b,big,0.5)*pr,{e:1.08+0.5*S.cut+0.12*S.open,hold:END});put([E[0]+k*0.35,E[1]+k*0.9],big*pr*0.98,{hold:END,e:1.05})}
+        if(down){put([E[0]+out[0]*k,E[1]+out[1]*k],lerp(b,big,0.5)*pr,{e:S.wedge>0.5?1.34:1.08+0.5*S.cut+0.12*S.open,hold:END});put([E[0]+k*0.35,E[1]+k*0.9],big*pr*0.98,{hold:END,e:1.05})}
         else put(E,big*(1+S.shoulder*0.25))}
     }
     if(!last)return;
     // the end: settle and turn back (回锋)
     const sq=S.settle;
-    if(g.kind==='h'){
+    if(S.wedge>0.5&&(g.kind==='h'||g.kind==='v'&&!cue.needle)){const z=short(L,b);    // 斜收: press, and leave with a slanting cut instead of turning back
+      if(g.kind==='h'){put([E[0]+d[0]*b*0.12,E[1]+d[1]*b*0.12],b*(0.96+0.17*z),{hold:END,e:1.2+0.34*z});put([E[0]+d[0]*b*0.5*z,E[1]+d[1]*b*0.5*z+b*0.34*z],b*0.86,{hold:END,e:1.12})}
+      else put([E[0]-b*0.1,E[1]+b*0.35],b*0.6,{hold:[-0.42,0.91],e:1.7});
+    }else if(g.kind==='h'){
       const e=1.04+0.36*S.cut+0.2*S.open+0.12*sq,at=(f,y)=>[E[0]+d[0]*b*f,E[1]+d[1]*b*f+b*y];
       put(at(0.2,-0.04*sq),b*(1+0.24*sq),{hold:END,e:lerp(1,e,0.6)});
       put(at(0.62,0.16*sq),b*(1+0.32*sq),{hold:END,e});
@@ -150,7 +163,7 @@ export function thread(a,da,b,db,w,seed){
 /** Path of the brush for each stroke. */
 export function inkCharacter(shape,S,o,r){
   const{sts,wt,box}=shape,total=sts.reduce((t,s)=>t+polyLen(flat(s)),0);
-  const dense=clamp(Math.pow(620/(total||1),0.3),0.7,1.12);
+  const dense=clamp(Math.pow(620/(total||1),0.3+0.12*S.wedge),0.7-0.12*S.wedge,1.12);
   const W=S.weight*(0.5+o.press)*(1-0.16*o.speed)*dense;
   const starts=sts.map(s=>{const p=s.segs[0].p;return{p:p[0],d:dirTo(p[0],p[Math.min(6,p.length-1)])}}),ends=sts.map(s=>s.segs.at(-1).p.at(-1));
   const out=[];let enter=null;
