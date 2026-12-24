@@ -48,6 +48,7 @@ function trace(s,S,o,R,cue,r){
       p=[...p.slice(0,q),...Array.from({length:16},(_,i)=>quad(a,c,b,i/15))];kf=acc/(acc+polyLen(p.slice(q)));
     }
     const L=polyLen(p),m=p.length;let at=0;
+    const from=pts.length;
     for(let i=0;i<m;i++){
       if(i)at+=dist(p[i-1],p[i]);
       const d=dirTo(p[Math.max(0,i-2)],p[Math.min(m-1,i+2)]),t=at/L,rem=L-at,b=g.kind==='n'?R*0.98:base(d);
@@ -77,7 +78,7 @@ function trace(s,S,o,R,cue,r){
       if(joint&&!cutB)w*=1+S.shoulder*0.35*bump(rem,0,b*1.2);
       put(q,b*w,e?{e}:{});
     }
-    if(kf<1){const q=pts.slice(-m);for(let k=0;k<4;k++)for(let i=1;i<q.length-1;i++)for(const f of['x','y','w'])q[i][f]=(q[i-1][f]+2*q[i][f]+q[i+1][f])/4}   // no knot at the ankle
+    if(kf<1){const q=pts.slice(from);for(let k=0;k<4;k++)for(let i=1;i<q.length-1;i++)for(const f of['x','y','w'])q[i][f]=(q[i-1][f]+2*q[i][f]+q[i+1][f])/4}   // no knot at the ankle
     const E=p.at(-1),d=dirTo(p[Math.max(0,m-6)],E),b=base(d);
     if(joint){
       const dn=dirTo(next.p[0],next.p[Math.min(6,next.p.length-1)]),bn=base(dn),big=Math.max(b,bn);
