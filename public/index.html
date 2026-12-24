@@ -34,80 +34,151 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14110e);--ink:light-dark(#151311,#ece6dc);--soft:light-dark(#5d5850,#a69f93);--line:light-dark(#e4e0d8,#35302a);--panel:light-dark(#f3f1ec,#1e1a16);--red:#c8321f;--paper:#fdfcf8;--paperline:#ece7dc}
+:root{color-scheme:light dark;--bg:light-dark(#f5f2eb,#14110e);--card:light-dark(#fffdf9,#1d1915);--ink:light-dark(#1b1815,#ece6dc);--soft:light-dark(#625c52,#a69f93);--line:light-dark(#ddd6c9,#38322b);--red:#b92d1c;--paper:#fdfcf8;--paperline:#e6e0d3;--serif:"Noto Serif SC","Noto Serif CJK SC","Songti SC",STSong,serif;--shadow:0 1px 2px rgba(60,45,20,.08),0 10px 30px -12px rgba(60,45,20,.28)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;overflow-x:clip}
-header,main,footer{max-width:1100px;margin:0 auto;padding:0 16px}
-header{padding-top:22px;display:flex;gap:14px;align-items:center}
-.seal{flex:none;width:46px;height:46px;background:var(--red);color:#fff;border-radius:6px;display:grid;place-items:center;font:700 20px/1 "Noto Serif SC",serif;letter-spacing:-1px}
-h1{margin:0;font:700 clamp(28px,6vw,44px)/1.05 "Noto Serif SC","Songti SC",serif}
-header p{margin:4px 0 0;color:var(--soft);font-size:15px}
-.entry{display:flex;gap:8px;margin:18px 0 12px;flex-wrap:wrap}
-.entry input{flex:1 1 200px;font:600 22px/1.2 "Noto Serif SC","Songti SC",serif;padding:10px 12px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink)}
-button{font:600 16px/1 inherit;font-family:inherit;min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
-button.main{background:var(--red);border-color:var(--red);color:#fff}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+header,main,footer{max-width:1240px;margin:0 auto;padding-left:16px;padding-right:16px}
+header{display:flex;gap:12px;align-items:center;padding-top:14px;padding-bottom:14px}
+.seal{flex:none;width:40px;height:40px;background:var(--red);color:#fff;border-radius:5px;display:grid;place-items:center;font:700 17px/1 var(--serif);letter-spacing:-1px}
+h1{margin:0;font:700 26px/1.2 var(--serif);letter-spacing:.06em}
+header p{margin:2px 0 0;color:var(--soft);font-size:14px}
+
+/* one column on a phone: what to write, the writing, then how to write it */
+main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"composer" "stage" "panel";gap:14px;padding-bottom:24px}
+.composer{grid-area:composer}.stage{grid-area:stage}.panel{grid-area:panel}
+
+button{font-family:inherit;font-size:15px;font-weight:500;line-height:1.2;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
 button:disabled{opacity:.5}
-#sheets{display:grid;gap:12px}
-.sheet{position:relative;overflow:hidden;background:var(--paper);border-radius:6px;padding:10px 10px 6px;box-shadow:0 1px 0 var(--paperline),0 0 0 1px var(--paperline)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,textarea,select{font-family:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px}
+input:not([type=range]),select{min-height:44px;padding:0 10px}
+[hidden]{display:none!important}
+
+.seg{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:11px}
+.seg button{flex:1;border-color:transparent;background:none;white-space:nowrap;padding:0 8px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mode{margin-bottom:8px}
+.entry{display:flex;gap:8px}
+.entry input,.entry textarea{flex:1;font:600 21px/1.45 var(--serif)}
+.entry input{padding:8px 12px}
+.entry textarea{padding:8px 12px;resize:vertical;font-size:18px}
+.entry button.main{flex:none}
+#poem:not([hidden])+button{width:calc(2em + 26px);line-height:1.45;padding:0 12px}
+
+/* the writing */
+.art{padding:2px}
+#sheets{display:grid;gap:10px}
+.sheet{position:relative;overflow:hidden;background:var(--paper);border-radius:4px;padding:8px 10px 10px;box-shadow:0 0 0 1px var(--paperline),var(--shadow)}
 .sheet .ground{position:absolute;inset:0;width:100%;height:100%}.sheet .lab,.sheet .row{position:relative}
-.sheet .lab{font-size:13px;color:var(--lab,#8b8478);margin:0 0 2px 2px}
-.row{display:flex;flex-wrap:wrap}
+.sheet .lab{font-size:12px;color:var(--lab,#8b8478);margin:0 0 2px}
+.row{display:flex;flex-wrap:wrap;justify-content:center}
 .row canvas{display:block}
 .miss{display:grid;place-items:center;color:var(--lab,#b5ad9f);font:28px/1 serif;border:1px dashed var(--lab,#d4cdbf);border-radius:4px;margin:3px}
-.mode{display:flex;gap:8px;margin-top:16px}.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.entry textarea{flex:1 1 240px;font:600 20px/1.4 "Noto Serif SC","Songti SC",serif;padding:10px 12px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
-.sign{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 8px}.sign label{display:flex;align-items:center;gap:6px;font-size:15px}.sign input{font:16px inherit;font-family:inherit;width:9em;min-height:44px;padding:0 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-#sheetwrap{background:var(--paper);border-radius:6px;box-shadow:0 0 0 1px var(--paperline);max-width:720px;margin:0 auto;overflow:hidden}#sheet{display:block;width:100%}
-[hidden]{display:none!important}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chips .chips{margin:0}.chips button{padding:0 14px;border-color:var(--line)}.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.papers button{display:flex;align-items:center;gap:8px;padding:0 12px 0 7px}
-.sw{flex:none;width:28px;height:28px;border-radius:5px;display:grid;place-items:center;font:700 17px/1 "Noto Serif SC","Songti SC",serif;box-shadow:0 0 0 1px rgba(128,110,80,.45)}
-.tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.tools label{display:flex;align-items:center;gap:6px;font-size:15px}
-select{font:16px inherit;font-family:inherit;min-height:44px;padding:0 8px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
-#status{color:var(--soft);font-size:14px;min-height:1.4em;margin:4px 0}
-.hand{background:var(--panel);border-radius:10px;padding:14px 14px 6px;margin:8px 0 18px}
-.hand h3{margin:14px 0 2px;font:700 17px/1.2 "Noto Serif SC",serif}.note{margin:0 0 6px;color:var(--soft);font-size:14px}
-.hand h2{margin:0 0 2px;font:700 20px/1.2 "Noto Serif SC",serif}
-#who{margin:0 0 10px;color:var(--soft);font-size:15px}
-.sl{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 24px}
-@media(min-width:700px){.sl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.sl label{display:block;padding:4px 0}
-.sl .t{display:flex;justify-content:space-between;font-size:15px}
-.sl .t span:last-child{color:var(--soft);font-size:13px}
-input[type=range]{width:100%;height:36px;accent-color:var(--red)}
-.pen{display:flex;gap:8px;align-items:center;margin:6px 0 10px;flex-wrap:wrap}
-.pen button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-footer{color:var(--soft);font-size:13px;padding-bottom:30px;border-top:1px solid var(--line);padding-top:12px}
+/* the whole sheet fits on one screen, so it can be seen and saved at a glance */
+#sheet{--chrome:32px;display:block;height:auto;margin:0 auto;background:var(--paper);border-radius:3px;box-shadow:0 0 0 1px var(--paperline),var(--shadow)}
+#status{color:var(--soft);font-size:14px;margin:0 0 6px;text-align:center}
+#status:empty{margin:0}
+.tools{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-top:12px}
+.tools button{flex:1 1 auto;max-width:12em;padding:0 10px}
+.tools label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--soft);white-space:nowrap}
+
+/* how to write it */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:2px 14px}
+.group{padding:12px 0 14px;border-top:1px solid var(--line)}
+.group:first-child{border-top:0}
+h2{margin:0 0 8px;font:700 15px/1.3 var(--serif);letter-spacing:.14em}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.chips button{padding:0 6px;white-space:nowrap}
+.chips button[data-style]{font-family:var(--serif);font-size:16px}
+#who{margin:8px 0 0;color:var(--soft);font-size:13px;line-height:1.7}
+.papers button{display:flex;align-items:center;justify-content:center;gap:7px;padding:0 4px;font-size:14px}
+.sw{flex:none;width:26px;height:26px;border-radius:4px;display:grid;place-items:center;font:700 16px/1 var(--serif);box-shadow:0 0 0 1px rgba(128,110,80,.45)}
+.format{display:flex;gap:6px;flex-wrap:wrap}
+#formats{flex:1 1 210px}
+#grid{flex:0 0 auto}
+.sign{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}
+.sign label{font-size:13px;color:var(--soft)}
+.sign input{display:block;width:100%;margin-top:2px}
+.pen{max-width:220px}
+details.group{padding:0}
+details.group summary{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;list-style:none}
+details.group summary::-webkit-details-marker{display:none}
+details.group summary h2{margin:0;flex:none}
+details.group summary span{flex:1;color:var(--soft);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details.group summary::after{content:"";flex:none;width:7px;height:7px;margin-right:4px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg)}
+details.group[open] summary::after{transform:rotate(225deg)}
+details.group .sl{padding-bottom:10px}
+.note{margin:0 0 6px;color:var(--soft);font-size:13px}
+.sl label{display:block;padding:2px 0}
+.sl .t{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 8px;font-size:14px}
+.sl .t span:last-child{color:var(--soft);font-size:12px}
+input[type=range]{display:block;width:100%;height:44px;margin:0;accent-color:var(--red);background:none;border:0}
+
+footer{color:var(--soft);font-size:13px;border-top:1px solid var(--line);padding-top:8px;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 footer a{color:inherit}
+footer details{margin:0 0 6px;max-width:44em}footer summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 #shot{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;z-index:5;gap:12px}
 #shot.on{display:flex}
 #shot img{max-width:100%;max-height:75vh;border-radius:6px;background:#fff}
 #shot p{color:#fff;margin:0;text-align:center}
-footer details{margin:10px 0}footer summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
-#jump{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:4;background:var(--ink);color:var(--bg);border-color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.25);display:none}
-#jump.on{display:block}
-@media(max-width:560px){
-  header{padding-top:14px}
-  header p{font-size:14px}
-  .entry{margin:14px 0 10px}
-  .entry input,.entry textarea{flex-basis:100%}
-  .entry button.main{flex:1 1 100%}
-  .mode button{flex:1}
-  .tools button{flex:1 1 auto}
-  .hand{padding:12px 12px 4px;margin:8px -4px 18px}
-  .sign input{width:7em}
-  .chips button{flex:1 1 auto;padding:0 10px}
-  .papers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
-  .chips .papers button{padding:0 4px;gap:6px;font-size:14px;white-space:nowrap}
-  .papers .sw{width:24px;height:24px;font-size:15px}
-  /* the whole sheet fits on one screen, so it can be seen and saved at a glance */
-  #sheet{max-height:calc(100svh - 32px);object-fit:contain}
+#dock,.dhead{display:none}
+
+/* narrow screens: a dock at the foot opens the settings in a drawer, and the writing moves into the room above it */
+@media(max-width:899.98px){
+  :root{--dock:calc(61px + env(safe-area-inset-bottom));--dh:46svh;--kb:0px}
+  #sheet{--chrome:calc(var(--dock) + 24px)}
+  footer{padding-bottom:calc(var(--dock) + 16px)}
+  #dock{display:flex;gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:4;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+  #dock button{flex:1;min-height:48px;border-color:transparent;background:none;font:700 16px/1.2 var(--serif);letter-spacing:.14em}
+  #dock button[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+  .panel{display:none;position:fixed;left:0;right:0;bottom:calc(var(--dock) + var(--kb));height:var(--dh);z-index:4;overflow:auto;overscroll-behavior:contain;border-width:1px 0 0;border-radius:16px 16px 0 0;padding:0 14px 8px;box-shadow:0 -8px 24px -16px rgba(0,0,0,.4)}
+  body[data-drawer] .panel{display:block}
+  .dhead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:1;background:var(--card);padding:6px 0;border-bottom:1px solid var(--line);touch-action:none}
+  .dhead h2{margin:0}
+  .panel [data-tab]{display:none}
+  body[data-drawer=style] [data-tab=style],body[data-drawer=paper] [data-tab=paper],body[data-drawer=format] [data-tab=format],body[data-drawer=more] [data-tab=more]{display:block}
+  /* the drawer's title already names these */
+  .panel [data-tab=style]>h2,.panel [data-tab=paper]>h2,.panel [data-tab=format]>h2{display:none}
+  .panel .group[data-tab=style],.panel .group[data-tab=paper],.panel .group[data-tab=format]{border-top:0}
+  #signrow[data-tab]{border-top:0}
+  body[data-drawer=more] #formatSec+#signrow[hidden]+.group{border-top:0}
+  body[data-drawer] .stage{position:fixed;left:0;right:0;top:0;bottom:calc(var(--dock) + var(--dh) + var(--kb));z-index:3;display:flex;flex-direction:column;padding:8px 16px;background:var(--bg)}
+  body[data-drawer] .art{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+  body[data-drawer] .art>*{margin:auto 0;flex:none}
+  body[data-drawer] #sheet{--chrome:calc(var(--dock) + var(--dh) + var(--kb) + 24px)}
+  body[data-drawer=style] #sheet{--chrome:calc(var(--dock) + var(--dh) + var(--kb) + 80px)}
+  body[data-drawer] .tools{margin-top:8px}
+  body[data-drawer] .tools>:not(#newhand),body[data-drawer]:not([data-drawer=style]) .tools{display:none}
+  /* typing inside the drawer: it sits on the keyboard and the dock steps aside */
+  body.kb{--dock:0px}
+  body.kb #dock{display:none}
 }
-@media(max-width:360px){.chips .papers button{font-size:13px;gap:4px;padding:0 3px}.papers .sw{width:20px;height:20px;font-size:13px}}
-footer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+/* a phone held sideways is short: the drawer comes in from the side instead */
+@media(max-width:899.98px) and (max-height:500px) and (orientation:landscape){
+  .panel{left:auto;width:min(360px,50%);top:0;height:auto;border-width:0 0 0 1px;border-radius:0}
+  body[data-drawer] .stage{right:min(360px,50%);bottom:calc(var(--dock) + var(--kb))}
+  body[data-drawer] #sheet{--chrome:calc(var(--dock) + var(--kb) + 24px)}
+  body[data-drawer=style] #sheet{--chrome:calc(var(--dock) + var(--kb) + 80px)}
+}
+@media(max-width:360px){
+  header,main,footer{padding-left:10px;padding-right:10px}
+  .panel{padding:2px 10px}
+  .papers button{font-size:12.5px;gap:4px;padding:0 2px}.sw{width:20px;height:20px;font-size:13px}
+}
+/* wide screens: the writing on the left stays in view while the settings on the right change it */
+@media(min-width:900px){
+  header,main,footer{padding-left:24px;padding-right:24px}
+  main{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto 1fr;grid-template-areas:"stage composer" "stage panel";column-gap:28px;align-items:start}
+}
+@media(min-width:900px) and (min-height:560px){
+  .stage{position:sticky;top:12px;display:flex;flex-direction:column;max-height:calc(100vh - 24px)}
+  .art{flex:0 1 auto;min-height:0;overflow:auto;padding:4px 14px 16px}
+  .tools{margin-top:4px}
+  #sheet{--chrome:168px}
+}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 </head>
@@ -116,63 +187,89 @@ footer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
   <div class="seal" aria-hidden="true">个性</div>
   <div>
     <h1>有个性的汉字</h1>
-    <p>同一个字，每写一遍都不完全一样。选一种书风，下面的滑块就是这个人的写字习惯。</p>
+    <p>同一个字，每写一遍都不一样。</p>
   </div>
 </header>
 <main id="main">
-  <div class="mode" role="group" aria-label="模式">
-    <button id="mSingle" type="button" aria-pressed="true">单字对比</button>
-    <button id="mSheet" type="button" aria-pressed="false">整幅</button>
-  </div>
-  <form class="entry" id="form">
-    <input id="txt" maxlength="24" value="春风十里" aria-label="要写的字" autocomplete="off">
-    <textarea id="poem" rows="3" maxlength="200" aria-label="要写成一幅的诗或句子" hidden>床前明月光，疑是地上霜。举头望明月，低头思故乡。</textarea>
-    <button class="main" id="again" type="submit">再写一遍</button>
-  </form>
-  <div class="sign" id="signrow" hidden>
-    <label>落款 <input id="sign" maxlength="12" value="冬夜试笔" autocomplete="off"></label>
-    <label>印章 <input id="seal" maxlength="4" value="个性" autocomplete="off"></label>
-    <label>引首章 <input id="lead" maxlength="3" value="自在" autocomplete="off"></label>
-  </div>
-  <div class="chips" id="formats" role="group" aria-label="幅式" hidden></div>
-  <div class="chips">
-    <span class="chips papers" id="papers" role="group" aria-label="纸墨"></span>
-    <button id="grid" type="button" aria-pressed="false" hidden>界格</button>
-  </div>
-  <div id="status">正在准备笔画数据…</div>
-  <div id="sheets"></div>
-  <div id="sheetwrap" hidden><canvas id="sheet" role="img" aria-label="整幅书法"></canvas></div>
-  <div class="tools">
-    <button id="anim" type="button">看它一笔一笔写</button>
-    <button id="save" type="button">存成图片</button>
-    <label id="nlab">写几遍
-      <select id="n"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option></select>
-    </label>
+  <div class="composer">
+    <div class="mode seg" role="group" aria-label="模式">
+      <button id="mSingle" type="button" aria-pressed="true">单字对比</button>
+      <button id="mSheet" type="button" aria-pressed="false">整幅</button>
+    </div>
+    <form class="entry" id="form">
+      <input id="txt" maxlength="24" value="春风十里" aria-label="要写的字" autocomplete="off">
+      <textarea id="poem" rows="2" maxlength="200" aria-label="要写成一幅的诗或句子" hidden>床前明月光，疑是地上霜。举头望明月，低头思故乡。</textarea>
+      <button class="main" id="again" type="submit">再写一遍</button>
+    </form>
   </div>
 
-  <section class="hand">
-    <h2>这个人的写字习惯</h2>
-    <div class="chips" id="styles" role="group" aria-label="书风"></div>
-    <p id="who"></p>
-    <div class="pen" role="group" aria-label="用什么笔">
-      <button id="brush" type="button" aria-pressed="true">毛笔</button>
-      <button id="pen" type="button" aria-pressed="false">钢笔</button>
+  <div class="stage" id="stage">
+    <div id="status" role="status">正在准备笔画数据…</div>
+    <div class="art">
+      <div id="sheets"></div>
+      <div id="sheetwrap" hidden><canvas id="sheet" role="img" aria-label="整幅书法"></canvas></div>
+    </div>
+    <div class="tools">
       <button id="newhand" type="button">换一个人</button>
+      <button id="anim" type="button">看它一笔一笔写</button>
+      <button id="save" type="button">存成图片</button>
+      <label id="nlab">写几遍
+        <select id="n"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option></select>
+      </label>
     </div>
-    <p class="note">书风是一整套笔法和体势。选“随人”，每换一个人书风也跟着换；选定一种，换的就是同一路数里的另一个人。小楷要自己选，“随人”不会碰到。</p>
-    <div class="sl" id="sliders"></div>
-    <h3>字的结构</h3>
-    <p class="note">页面会按笔顺自动把字拆成左右或上下两块（能拆成三块的也会再拆）。包围结构的字，比如“国”“这”，不拆。</p>
-    <div class="sl" id="sliders2"></div>
-    <div id="zf" hidden>
-    <h3>章法（整幅）</h3>
-    <p class="note">两到四个字为一组，组内靠紧，组间透一口气；一组开头蘸墨，由浓到枯；笔画多的字写大写细，笔画少的写小写重，偶尔放开一个字，旁边的字让着它；字距紧、行距宽，一行的中线随字组轻轻摆动；长笔伸进邻行的空处，不碰到字。</p>
-    <div class="sl" id="sliders3"></div>
-    </div>
-  </section>
+  </div>
+
+  <div class="panel" id="panel" role="region" aria-labelledby="dtitle">
+    <div class="dhead" id="dhead"><h2 id="dtitle">书风</h2><button id="dclose" type="button">收起</button></div>
+    <section class="group" data-tab="style">
+      <h2>书风</h2>
+      <div class="chips" id="styles" role="group" aria-label="书风"></div>
+      <p id="who"></p>
+    </section>
+    <section class="group" data-tab="paper">
+      <h2>纸墨</h2>
+      <div class="chips papers" id="papers" role="group" aria-label="纸墨"></div>
+    </section>
+    <section class="group" id="formatSec" data-tab="format" hidden>
+      <h2>幅式</h2>
+      <div class="format">
+        <div class="seg" id="formats" role="group" aria-label="幅式"></div>
+        <button id="grid" type="button" aria-pressed="false">界格</button>
+      </div>
+    </section>
+    <section class="group" id="signrow" data-tab="more" hidden>
+      <h2>题款</h2>
+      <div class="sign">
+        <label>落款<input id="sign" maxlength="12" value="冬夜试笔" autocomplete="off"></label>
+        <label>印章<input id="seal" maxlength="4" value="个性" autocomplete="off"></label>
+        <label>引首章<input id="lead" maxlength="3" value="自在" autocomplete="off"></label>
+      </div>
+    </section>
+    <section class="group" data-tab="more">
+      <h2>用笔</h2>
+      <div class="pen seg" role="group" aria-label="用什么笔">
+        <button id="brush" type="button" aria-pressed="true">毛笔</button>
+        <button id="pen" type="button" aria-pressed="false">钢笔</button>
+      </div>
+    </section>
+    <details class="group" data-tab="more">
+      <summary><h2>习惯</h2><span>潦草、倾斜、笔压、速度、笔锋</span></summary>
+      <p class="note">选“随人”时，换一个人书风也跟着换；小楷要单独选。</p>
+      <div class="sl" id="sliders"></div>
+    </details>
+    <details class="group" data-tab="more">
+      <summary><h2>结字</h2><span>比例、松紧、高低</span></summary>
+      <p class="note">按笔顺把字拆成左右或上下来调；“国”“这”这类包围结构不拆。</p>
+      <div class="sl" id="sliders2"></div>
+    </details>
+    <details class="group" id="zf" data-tab="more" hidden>
+      <summary><h2>章法</h2><span>轻重、行气、字距</span></summary>
+      <p class="note">两到四字一组，浓淡、大小、行气随组起伏。</p>
+      <div class="sl" id="sliders3"></div>
+    </details>
+  </div>
 </main>
 <footer>
-  <p>用程序写毛笔字：输入几个字或一首诗，按笔法、结字和章法的规律写出来，有八种书风，同一个字每写一遍都不一样，可以存成图片。</p>
   <details>
   <summary>怎么写出来的</summary>
   <p>书风：一个人的字不是几个互不相干的随机数，而是一整套路数。页面里有八种：俊逸（取意二王、赵孟頫）、瘦劲（瘦金）、雄厚（颜真卿）、险峻（欧阳询）、方峻（魏碑）、跌宕（米芾、黄庭坚）、朴茂（苏轼）、小楷（钟繇、王羲之）。每个人以一种为主，略带另一种，再加上自己的小习惯。这里只是取其笔意，不是临摹，也不能当作这几家的字来认。</p>
@@ -182,7 +279,12 @@ footer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
   </details>
   <p>笔画数据来自 <a href="https://github.com/skishore/makemeahanzi">Make Me a Hanzi</a>，经 <a href="https://github.com/chanind/hanzi-writer-data">hanzi-writer-data</a> 整理，共约 9500 个常用字，按 <a href="data/ARPHICPL.txt">Arphic Public License</a> 使用。数据里没有的字会显示成虚线框。</p>
 </footer>
-<button id="jump" type="button">↑ 看效果</button>
+<nav id="dock" aria-label="设置">
+  <button type="button" data-drawer="style" aria-controls="panel" aria-expanded="false">书风</button>
+  <button type="button" data-drawer="paper" aria-controls="panel" aria-expanded="false">纸墨</button>
+  <button type="button" data-drawer="format" aria-controls="panel" aria-expanded="false" hidden>幅式</button>
+  <button type="button" data-drawer="more" aria-controls="panel" aria-expanded="false">细调</button>
+</nav>
 <div id="shot" role="dialog" aria-label="图片"><img id="shotimg" alt="写好的字"><p>在手机上长按图片可以存到相册</p><button id="shotclose" type="button" style="background:#fff;color:#000;border-color:#fff">关闭</button></div>
 
 <script type="module">
@@ -254,9 +356,12 @@ function cellSize(){
   const w=$('sheets').clientWidth-20;
   const n=Math.max(1,[...$('txt').value].length);
   const per=Math.min(n,Math.max(4,Math.floor(w/80)));
-  return Math.max(64,Math.min(132,Math.floor(w/per)));
+  // where the writing stays in view (wide screens), try to show every version at once
+  const fit=wide()?Math.max(110,Math.floor((innerHeight-168)/+$('n').value)-48):200;
+  return Math.max(64,Math.min(200,fit,Math.floor(w/per)));
 }
 const DPR=Math.min(3,window.devicePixelRatio||1);
+const wide=()=>matchMedia('(min-width:900px)').matches;
 
 async function render(fresh){
   const text=$('txt').value.trim()||'永';
@@ -343,11 +448,12 @@ async function renderSheet(fresh){
   }catch(e){$('status').textContent=FAILED;return}
   const h=habits();describe(h);
   if(fresh||!sheetCur)sheetCur={seed:newSeed()};
-  const wrap=$('sheetwrap');wrap.style.maxWidth=SHEET_WIDTH[state.format]+'px';wrap.style.background=state.paper==='xuan'?'':PAPERS[state.paper].base;
-  const W=wrap.clientWidth||Math.min(SHEET_WIDTH[state.format],$('main').clientWidth-32)||360;
+  const W=Math.min(SHEET_WIDTH[state.format],$('sheetwrap').clientWidth||360);
   const piece=composeSheet({chars:parts[0],sign:parts[1],seal:parts[2],lead:parts[3]},
     {hand:h,options:opts(),seed:(sheetCur.seed^state.hand)>>>0,width:W,vary:val('vary'),sway:val('sway'),space:val('space'),format:state.format,paper:state.paper,grid:state.grid});
-  const cv=$('sheet');cv.width=Math.round(piece.W*DPR);cv.height=Math.round(piece.H*DPR);cv.style.height=piece.H+'px';
+  const cv=$('sheet');cv.width=Math.round(piece.W*DPR);cv.height=Math.round(piece.H*DPR);// never wider than composed, never taller than the screen
+  cv.style.width=`min(${piece.W}px, 100%, (100svh - var(--chrome)) * ${piece.W/piece.H})`;
+  cv.style.background=state.paper==='xuan'?'':PAPERS[state.paper].base;
   cv.setAttribute('aria-label','整幅书法：'+text.map(c=>c.c).join(''));
   sheetCur.piece=piece;sheetCur.px=cv.width/piece.W;
   const miss=parts.flat().filter(c=>!c.strokes).map(c=>c.c);
@@ -429,16 +535,44 @@ $('shot').addEventListener('click',e=>{if(e.target.id==='shot')$('shot').classLi
 const go=fresh=>state.mode==='sheet'?renderSheet(fresh):render(fresh);
 $('form').addEventListener('submit',e=>{e.preventDefault();go(true)});
 let tm;
-for(const s of SL)$(s.id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>go(false),state.mode==='sheet'?150:60);showJump()});
-// On a phone the sliders sit below the writing; after a change, offer a way back up to see it.
-let resultSeen=true,jumpTm;
-const resultEl=()=>state.mode==='sheet'?$('sheetwrap'):$('sheets');
-if('IntersectionObserver' in window){
-  const io=new IntersectionObserver(es=>{for(const e of es)if(e.target===resultEl())resultSeen=e.isIntersecting;if(resultSeen)$('jump').classList.remove('on')},{threshold:0.15});
-  io.observe($('sheets'));io.observe($('sheetwrap'));
+for(const s of SL)$(s.id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>go(false),state.mode==='sheet'?150:60)});
+/* the drawer (narrow screens) */
+const dockBtns=[...$('dock').children];
+let drawer='',backAt=0,closer=null;
+function openDrawer(tab){
+  if(!drawer){
+    backAt=scrollY;
+    // Android's back gesture closes it, where the browser can tell us
+    try{if(window.CloseWatcher){closer=new CloseWatcher();closer.onclose=()=>closeDrawer()}}catch(e){}
+  }
+  drawer=tab;document.body.dataset.drawer=tab;
+  for(const b of dockBtns)b.setAttribute('aria-expanded',b.dataset.drawer===tab);
+  $('dtitle').textContent=dockBtns.find(b=>b.dataset.drawer===tab).textContent;
+  $('panel').scrollTop=0;
+  for(const e of document.querySelectorAll('header,.composer,footer'))e.inert=true;
 }
-function showJump(){if(resultSeen||!matchMedia('(max-width:700px)').matches)return;$('jump').classList.add('on');clearTimeout(jumpTm);jumpTm=setTimeout(()=>$('jump').classList.remove('on'),6000)}
-$('jump').addEventListener('click',()=>{$('jump').classList.remove('on');resultEl().scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
+function closeDrawer(){
+  if(!drawer)return;
+  const was=dockBtns.find(b=>b.dataset.drawer===drawer),held=$('panel').contains(document.activeElement);
+  drawer='';delete document.body.dataset.drawer;closer?.destroy();closer=null;
+  for(const b of dockBtns)b.setAttribute('aria-expanded',false);
+  for(const e of document.querySelectorAll('header,.composer,footer'))e.inert=false;
+  scrollTo(0,backAt);
+  if(held)was.focus({preventScroll:true});
+}
+$('dock').addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.dataset.drawer===drawer?closeDrawer():openDrawer(b.dataset.drawer)});
+$('dclose').addEventListener('click',()=>{closeDrawer()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('shot').classList.contains('on'))closeDrawer()});
+let pull=null;
+$('dhead').addEventListener('pointerdown',e=>pull=e.clientY);
+$('dhead').addEventListener('pointerup',e=>{if(pull!==null&&e.clientY-pull>40)closeDrawer();pull=null});
+matchMedia('(min-width:900px)').addEventListener('change',e=>{if(e.matches)closeDrawer()});
+// the on-screen keyboard covers the foot of the page: lift the drawer above it
+const vv=window.visualViewport;
+if(vv){const fit=()=>{const kb=Math.max(0,innerHeight-vv.height-vv.offsetTop),up=kb>120&&$('panel').contains(document.activeElement);
+  document.body.classList.toggle('kb',up);document.body.style.setProperty('--kb',up?kb+'px':'0px');
+  if(up)document.body.style.setProperty('--dh',Math.round(vv.height*0.5)+'px');else document.body.style.removeProperty('--dh')};
+  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);$('panel').addEventListener('focusout',()=>setTimeout(fit,100))}
 for(const id of['sign','seal','lead'])$(id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>go(false),300)});
 $('n').addEventListener('change',()=>render(true));
 $('anim').addEventListener('click',()=>state.mode==='sheet'?animateSheet():animate());
@@ -446,7 +580,7 @@ $('newhand').addEventListener('click',()=>{state.hand=newSeed();go(true)});
 function press(box,key,v){for(const b of $(box).children)b.setAttribute('aria-pressed',b.dataset[key]===v)}
 function setStyle(v){state.style=v;press('styles','style',v)}
 function setFormat(v){state.format=v;press('formats','format',v)}
-$('styles').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setStyle(b.dataset.style);go(false);showJump()}});
+$('styles').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setStyle(b.dataset.style);go(false)}});
 $('formats').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setFormat(b.dataset.format);renderSheet(false)}});
 function setPaper(v){state.paper=v;press('papers','paper',v)}
 function setGrid(v){state.grid=v;$('grid').setAttribute('aria-pressed',v)}
@@ -456,7 +590,7 @@ setStyle(state.style);setFormat(state.format);setPaper(state.paper);setGrid(stat
 function setMode(m){
   state.mode=m;const sh=m==='sheet';
   $('mSingle').setAttribute('aria-pressed',!sh);$('mSheet').setAttribute('aria-pressed',sh);
-  $('txt').hidden=sh;$('poem').hidden=!sh;$('signrow').hidden=!sh;$('sheets').hidden=sh;$('sheetwrap').hidden=!sh;$('nlab').hidden=sh;$('zf').hidden=!sh;$('formats').hidden=!sh;$('grid').hidden=!sh;
+  $('txt').hidden=sh;$('poem').hidden=!sh;$('signrow').hidden=!sh;$('sheets').hidden=sh;$('sheetwrap').hidden=!sh;$('nlab').hidden=sh;$('zf').hidden=!sh;$('formatSec').hidden=!sh;dockBtns[2].hidden=!sh;
   $('status').textContent='';
 }
 $('mSingle').addEventListener('click',()=>{setMode('single');render(true)});
@@ -466,7 +600,7 @@ function setTool(t){state.tool=t;$('brush').setAttribute('aria-pressed',t==='bru
 $('brush').addEventListener('click',()=>{setTool('brush');go(false)});
 $('pen').addEventListener('click',()=>{setTool('pen');go(false)});
 setTool(state.tool);
-let lastW=0;new ResizeObserver(()=>{const w=$('main').clientWidth;if(Math.abs(w-lastW)>40&&(current||sheetCur)){lastW=w;go(false)}else lastW=w}).observe($('main'));
+let lastW=0;new ResizeObserver(()=>{const w=$('stage').clientWidth;if(Math.abs(w-lastW)>40&&(current||sheetCur)){lastW=w;go(false)}else lastW=w}).observe($('stage'));
 go(true);
 }
 </script>
