@@ -5,6 +5,12 @@ export type FormatId = 'auto' | 'scroll' | 'square' | 'banner';
 /** 幅式: 自然 条幅 斗方 横披; ratio is height divided by width. */
 export const FORMATS: Record<FormatId, { name: string; ratio: number }>;
 
+/** 纸墨: 宣纸墨书, 磁青泥金 (gold on indigo). */
+export type PaperId = 'xuan' | 'indigo';
+export const PAPERS: Record<PaperId, { name: string; base: string; ink: number[][]; pen: string; rule: string; frame: string; seal: string; [key: string]: unknown }>;
+/** Ink colour for a paper and tool; ink is 1 for a full brush, 0 for a dry one. */
+export function inkOn(paper: PaperId, tool: 'brush' | 'pen', ink?: number): string;
+
 /** One character to write. strokes is null when the data has no such character; stop ends a phrase. */
 export interface SheetChar { c: string; strokes?: DataStroke[] | null; stop?: boolean }
 /** Split text into characters; punctuation is left out but ends a phrase. Fill in strokes yourself. */
@@ -18,15 +24,26 @@ export interface SheetItem {
   [key: string]: unknown;
 }
 /** Plain geometry in CSS pixels. */
-export interface Sheet { W: number; H: number; u: number; seed: number; items: SheetItem[]; sign: SheetItem[]; links: unknown[]; seals: unknown[] }
+export interface Sheet {
+  W: number; H: number; u: number; seed: number; paper: PaperId;
+  /** 界格: the ruled area, the x of the lines between columns, and the width of the border around it. */
+  grid: { x0: number; y0: number; x1: number; y1: number; lines: number[]; frame: number } | null;
+  items: SheetItem[]; sign: SheetItem[]; links: unknown[]; seals: unknown[];
+}
 
 export function composeSheet(
   text: { chars: SheetChar[]; sign?: SheetChar[]; seal?: SheetChar[]; lead?: SheetChar[] },
   opts: {
     hand: Partial<Hand>; options?: WriteOptions; seed?: number; width?: number; format?: FormatId;
+    /** Default 'xuan'. */
+    paper?: PaperId;
+    /** Rule the paper into columns, with a border (界格). Default false. */
+    grid?: boolean;
     /** 0..1: contrast of size and weight, sway of the columns, space between characters. */
     vary?: number; sway?: number; space?: number;
   },
 ): Sheet;
+/** Paint only the paper and its ruling, before the first stroke. */
+export function paintGround(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, sheet: Sheet, px: number): void;
 /** Paint paper, characters and seals; px is canvas pixels per CSS pixel. */
 export function paintSheet(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, sheet: Sheet, px: number): void;

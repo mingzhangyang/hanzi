@@ -6,11 +6,14 @@
 import {rng,clamp,lerp} from './util.js';
 
 /* 笔: weight 竖画粗细, heng 横与竖之比, waist 中段提, open 露锋, cut 方笔, press 起笔按, settle 收笔顿,
-      square 方折, shoulder 转折顿笔, foot 捺脚, hook 钩长, taper 出锋长, needle 悬针, side 侧锋, dry 枯
+      square 方折, shoulder 转折顿笔, foot 捺脚, hook 钩长, taper 出锋长, needle 悬针, side 侧锋, dry 枯,
+      wedge 尖入渐重斜收, level 平捺长戈
    势: aspect 宽窄, rise 右上斜, arch 横的弧, bow 竖的向(+)背(-), sweep 撇捺弧度, core 中宫紧, reach 主笔伸展,
-      lively 欹侧, lean 倾, vary 一字之内的轻重, link 连带, linkW 牵丝粗细, flick 呼应 */
+      lively 欹侧, lean 倾, vary 一字之内的轻重, link 连带, linkW 牵丝粗细, flick 呼应
+   行: calm 匀静 (a piece with quieter contrasts), grade 大小随字 (sparse characters stay small) */
 const BASE={weight:17.3,heng:0.66,waist:0.2,open:0.5,cut:0.2,press:0.14,settle:0.5,square:0.6,shoulder:0.18,foot:1.5,hook:1,taper:1,needle:0.45,side:0.3,dry:0.1,
-  aspect:0.97,rise:4,arch:0.8,bow:0,sweep:0.7,core:0.6,reach:1,lively:0.5,lean:0,link:0.2,linkW:0.5,flick:0.4,size:0.95,vary:0.07,lenBias:1,lrB:0,tbB:0,gapB:0,stagB:0};
+  aspect:0.97,rise:4,arch:0.8,bow:0,sweep:0.7,core:0.6,reach:1,lively:0.5,lean:0,link:0.2,linkW:0.5,flick:0.4,size:0.95,vary:0.07,lenBias:1,lrB:0,tbB:0,gapB:0,stagB:0,
+  wedge:0,level:0,calm:0,grade:0};
 export const STYLES={
   junyi:{name:'俊逸',note:'行楷，笔笔相应，取意二王、赵孟頫',weight:16.3,heng:0.66,waist:0.26,open:0.85,cut:0.1,press:0.16,settle:0.42,square:0.45,shoulder:0.16,foot:1.5,hook:1,needle:0.6,side:0.32,
     aspect:0.95,rise:5,arch:1,bow:0.1,sweep:0.95,core:0.75,reach:1.05,lively:0.7,link:0.62,linkW:0.5,flick:0.85,vary:0.13},
@@ -26,18 +29,23 @@ export const STYLES={
     aspect:0.97,rise:7.4,arch:1.25,bow:0.15,sweep:1.2,core:1.3,reach:1.65,lively:1.5,lean:0.09,link:0.72,linkW:0.65,flick:1,vary:0.34},
   pumao:{name:'朴茂',note:'扁而丰腴，右上倾侧，取意苏轼',weight:24.5,heng:0.74,waist:0.12,open:0.6,cut:0.05,press:0.12,settle:0.4,square:0.25,shoulder:0.18,foot:1.38,hook:0.85,taper:0.9,needle:0.2,side:0.55,
     aspect:1.24,rise:4.6,arch:0.9,bow:0.45,sweep:1,core:0.55,reach:1,lively:0.75,lean:0.05,link:0.26,linkW:0.7,flick:0.55,size:0.9,vary:0.16},
+  // a small script, chosen on purpose: it is not mixed into the other hands
+  xiaokai:{name:'小楷',note:'尖入斜收，平捺短钩，古拙安静，取意钟繇、王羲之小楷',apart:true,weight:27,heng:0.7,waist:0.04,open:1,cut:0.6,press:0.05,settle:0.4,square:1.1,shoulder:0.2,foot:1.5,hook:0.6,taper:0.55,needle:0.08,side:0.45,
+    aspect:1.15,rise:6.4,arch:0.3,bow:0,sweep:0.75,core:0.7,reach:0.6,lively:0.6,link:0,flick:0,size:0.93,vary:0.11,wedge:1,level:1,calm:0.75,grade:1},
 };
 export const STYLE_IDS=Object.keys(STYLES);
+const POOL=STYLE_IDS.filter(k=>!STYLES[k].apart);       // what a seed may draw: fixed, so a number stays the same person
 
 /** A writer from one number: the same seed is always the same person. style fixes the 书风. */
 export function makeHand(seed,style){
-  const r=rng(seed),pick=STYLE_IDS[Math.floor(r()*STYLE_IDS.length)],other=STYLE_IDS[Math.floor(r()*STYLE_IDS.length)],mix=r()*0.28;
-  const id=STYLES[style]?style:pick,A={...BASE,...STYLES[id]},B={...BASE,...STYLES[other]},h={};
+  const r=rng(seed),pick=POOL[Math.floor(r()*POOL.length)],other=POOL[Math.floor(r()*POOL.length)],share=r()*0.28;
+  const id=STYLES[style]?style:pick,mix=STYLES[id].apart?share*0.3:share,A={...BASE,...STYLES[id]},B={...BASE,...STYLES[other]},h={};
   for(const k in BASE)h[k]=lerp(A[k],B[k],mix);
   const j=(k,a)=>{h[k]*=1+(r()*2-1)*a};
   j('weight',0.14);j('heng',0.08);j('aspect',0.05);j('rise',0.25);j('core',0.2);j('reach',0.2);j('foot',0.07);j('hook',0.15);j('taper',0.15);j('waist',0.3);j('sweep',0.25);
   h.size*=0.97+r()*0.06;h.lenBias=0.98+r()*0.04;h.bow+=(r()-0.5)*0.3;
   h.lrB=(r()-0.5)*0.4;h.tbB=(r()-0.5)*0.4;h.gapB=(r()-0.5)*0.4;h.stagB=(r()-0.5)*0.4;
+  if(A.apart)for(const k of['link','flick','wedge','level'])h[k]=A[k];      // what makes it this script is not blended away
   h.style=id;h.name=STYLES[id].name;h.note=STYLES[id].note;
   h.id=(seed>>>0).toString(16).slice(-4).toUpperCase();
   return h;

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createLoader, write, measure, makeHand, chunkOf, STYLES } from '../public/lib/hanzi.js';
 import { readCharacter } from '../public/lib/structure.js';
-import { composeSheet, readText, FORMATS } from '../public/lib/sheet.js';
+import { composeSheet, readText, FORMATS, PAPERS } from '../public/lib/sheet.js';
 
 const dataDir = new URL('../public/data/', import.meta.url);
 const loader = createLoader({
@@ -154,4 +154,42 @@ test('odd sheets still compose: one character, no signature, characters the data
     assert.ok(Number.isFinite(s.W) && Number.isFinite(s.H) && s.H > 0 && s.H < s.W * 6, text);
     assert.equal(s.items.length, [...text].length);
   }
+});
+
+test('小楷: horizontals grow from a point, no threads, and only on request', async () => {
+  const s = await loader.load('三');
+  for (let seed = 1; seed <= 12; seed++) for (const st of write(s, { seed, hand: seed, style: 'xiaokai' }).strokes) {
+    const at = (f) => st.pts[Math.round((st.body - 1) * f)].w;
+    assert.ok(at(0) < at(0.5) * 0.45 && at(0.5) < at(0.85), `not a wedge: ${at(0)} ${at(0.5)} ${at(0.85)}`);
+    assert.equal(st.pts.length, st.body);
+  }
+  // a seed keeps meaning the same person: the small script is never drawn by chance
+  for (let seed = 0; seed < 400; seed++) assert.notEqual(makeHand(seed).style, 'xiaokai');
+  assert.equal(makeHand(7, 'xiaokai').style, 'xiaokai');
+});
+
+test('ruled paper: every character keeps to its lane, inside the border, in every format', async () => {
+  for (const [i, format] of Object.keys(FORMATS).entries()) for (const style of ['xiaokai', 'pumao', 'diedang', 'xianjun']) for (const text of [POEM, '宁静致远', '福']) {
+    const s = await sheetOf(text, { format, style, seed: i * 7 + 2, grid: true, vary: 1, sway: 1 }), G = s.grid, name = `${format} ${style} ${text}`;
+    const xs = [G.x1, ...G.lines, G.x0], lane = xs[0] - xs[1];
+    for (let j = 1; j < xs.length; j++) assert.ok(Math.abs(xs[j - 1] - xs[j] - lane) < 0.01 || (j === xs.length - 1 && j <= 3 && xs[j - 1] - xs[j] > lane * 0.5), `uneven lanes: ${name}`);
+    for (const it of [...s.items, ...s.sign]) {
+      const q = inkOf(it), l = Math.min(...q.map(([x, , r]) => x - r)), r = Math.max(...q.map(([x, , w]) => x + w)), k = xs.findIndex((x) => x < (l + r) / 2);
+      assert.ok(r < xs[k - 1] + lane * 0.02 && l > xs[k] - lane * 0.02, `${it.c} leaves its lane: ${name}`);
+      for (const [, y, w] of q) assert.ok(y - w > G.y0 && y + w < G.y1, `${it.c} crosses the ruling: ${name}`);
+    }
+    for (const q of s.seals) {
+      assert.ok(q.x > G.x0 && q.y > G.y0 && q.x + q.w < G.x1 + G.frame && q.y + q.h < G.y1, `seal on the border: ${name}`);
+      for (const it of [...s.items, ...s.sign]) for (const [x, y] of inkOf(it)) assert.ok(!(x > q.x + 1 && x < q.x + q.w - 1 && y > q.y + 1 && y < q.y + q.h - 1), `seal over ${it.c}: ${name}`);
+    }
+  }
+});
+
+test('gold on indigo, ink on 宣纸, with the brush and with the pen', async () => {
+  const light = (c) => { const v = c[0] === '#' ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number); return (v[0] * 3 + v[1] * 6 + v[2]) / 10; };
+  for (const tool of ['brush', 'pen']) for (const paper of Object.keys(PAPERS)) {
+    const s = await sheetOf(POEM, { paper, style: 'xiaokai', options: { tool, speed: 1 } });
+    for (const it of [...s.items, ...s.sign]) assert.ok(Math.abs(light(it.o.color) - light(PAPERS[paper].base)) > 90, `${it.c} hard to read: ${tool} on ${paper}, ${it.o.color}`);
+  }
+  assert.equal((await sheetOf(POEM, { paper: 'nonsense' })).paper, 'xuan');
 });
