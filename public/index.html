@@ -124,9 +124,45 @@ footer details{margin:0 0 6px;max-width:44em}footer summary{cursor:pointer;color
 #shot.on{display:flex}
 #shot img{max-width:100%;max-height:75vh;border-radius:6px;background:#fff}
 #shot p{color:#fff;margin:0;text-align:center}
-#jump{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:4;background:var(--ink);color:var(--bg);border-color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.25);display:none}
-#jump.on{display:block}
+#dock,.dhead{display:none}
 
+/* narrow screens: a dock at the foot opens the settings in a drawer, and the writing moves into the room above it */
+@media(max-width:899.98px){
+  :root{--dock:calc(61px + env(safe-area-inset-bottom));--dh:46svh;--kb:0px}
+  #sheet{--chrome:calc(var(--dock) + 24px)}
+  footer{padding-bottom:calc(var(--dock) + 16px)}
+  #dock{display:flex;gap:4px;position:fixed;left:0;right:0;bottom:0;z-index:4;padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+  #dock button{flex:1;min-height:48px;border-color:transparent;background:none;font:700 16px/1.2 var(--serif);letter-spacing:.14em}
+  #dock button[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+  .panel{display:none;position:fixed;left:0;right:0;bottom:calc(var(--dock) + var(--kb));height:var(--dh);z-index:4;overflow:auto;overscroll-behavior:contain;border-width:1px 0 0;border-radius:16px 16px 0 0;padding:0 14px 8px;box-shadow:0 -8px 24px -16px rgba(0,0,0,.4)}
+  body[data-drawer] .panel{display:block}
+  .dhead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:1;background:var(--card);padding:6px 0;border-bottom:1px solid var(--line);touch-action:none}
+  .dhead h2{margin:0}
+  .panel [data-tab]{display:none}
+  body[data-drawer=style] [data-tab=style],body[data-drawer=paper] [data-tab=paper],body[data-drawer=format] [data-tab=format],body[data-drawer=more] [data-tab=more]{display:block}
+  /* the drawer's title already names these */
+  .panel [data-tab=style]>h2,.panel [data-tab=paper]>h2,.panel [data-tab=format]>h2{display:none}
+  .panel .group[data-tab=style],.panel .group[data-tab=paper],.panel .group[data-tab=format]{border-top:0}
+  #signrow[data-tab]{border-top:0}
+  body[data-drawer=more] #formatSec+#signrow[hidden]+.group{border-top:0}
+  body[data-drawer] .stage{position:fixed;left:0;right:0;top:0;bottom:calc(var(--dock) + var(--dh) + var(--kb));z-index:3;display:flex;flex-direction:column;padding:8px 16px;background:var(--bg)}
+  body[data-drawer] .art{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+  body[data-drawer] .art>*{margin:auto 0;flex:none}
+  body[data-drawer] #sheet{--chrome:calc(var(--dock) + var(--dh) + var(--kb) + 24px)}
+  body[data-drawer=style] #sheet{--chrome:calc(var(--dock) + var(--dh) + var(--kb) + 80px)}
+  body[data-drawer] .tools{margin-top:8px}
+  body[data-drawer] .tools>:not(#newhand),body[data-drawer]:not([data-drawer=style]) .tools{display:none}
+  /* typing inside the drawer: it sits on the keyboard and the dock steps aside */
+  body.kb{--dock:0px}
+  body.kb #dock{display:none}
+}
+/* a phone held sideways is short: the drawer comes in from the side instead */
+@media(max-width:899.98px) and (max-height:500px) and (orientation:landscape){
+  .panel{left:auto;width:min(360px,50%);top:0;height:auto;border-width:0 0 0 1px;border-radius:0}
+  body[data-drawer] .stage{right:min(360px,50%);bottom:calc(var(--dock) + var(--kb))}
+  body[data-drawer] #sheet{--chrome:calc(var(--dock) + var(--kb) + 24px)}
+  body[data-drawer=style] #sheet{--chrome:calc(var(--dock) + var(--kb) + 80px)}
+}
 @media(max-width:360px){
   header,main,footer{padding-left:10px;padding-right:10px}
   .panel{padding:2px 10px}
@@ -183,24 +219,25 @@ footer details{margin:0 0 6px;max-width:44em}footer summary{cursor:pointer;color
     </div>
   </div>
 
-  <div class="panel">
-    <section class="group">
+  <div class="panel" id="panel" role="region" aria-labelledby="dtitle">
+    <div class="dhead" id="dhead"><h2 id="dtitle">书风</h2><button id="dclose" type="button">收起</button></div>
+    <section class="group" data-tab="style">
       <h2>书风</h2>
       <div class="chips" id="styles" role="group" aria-label="书风"></div>
       <p id="who"></p>
     </section>
-    <section class="group">
+    <section class="group" data-tab="paper">
       <h2>纸墨</h2>
       <div class="chips papers" id="papers" role="group" aria-label="纸墨"></div>
     </section>
-    <section class="group" id="formatSec" hidden>
+    <section class="group" id="formatSec" data-tab="format" hidden>
       <h2>幅式</h2>
       <div class="format">
         <div class="seg" id="formats" role="group" aria-label="幅式"></div>
         <button id="grid" type="button" aria-pressed="false">界格</button>
       </div>
     </section>
-    <section class="group" id="signrow" hidden>
+    <section class="group" id="signrow" data-tab="more" hidden>
       <h2>题款</h2>
       <div class="sign">
         <label>落款<input id="sign" maxlength="12" value="冬夜试笔" autocomplete="off"></label>
@@ -208,24 +245,24 @@ footer details{margin:0 0 6px;max-width:44em}footer summary{cursor:pointer;color
         <label>引首章<input id="lead" maxlength="3" value="自在" autocomplete="off"></label>
       </div>
     </section>
-    <section class="group">
+    <section class="group" data-tab="more">
       <h2>用笔</h2>
       <div class="pen seg" role="group" aria-label="用什么笔">
         <button id="brush" type="button" aria-pressed="true">毛笔</button>
         <button id="pen" type="button" aria-pressed="false">钢笔</button>
       </div>
     </section>
-    <details class="group">
+    <details class="group" data-tab="more">
       <summary><h2>习惯</h2><span>潦草、倾斜、笔压、速度、笔锋</span></summary>
       <p class="note">选“随人”时，换一个人书风也跟着换；小楷要单独选。</p>
       <div class="sl" id="sliders"></div>
     </details>
-    <details class="group">
+    <details class="group" data-tab="more">
       <summary><h2>结字</h2><span>比例、松紧、高低</span></summary>
       <p class="note">按笔顺把字拆成左右或上下来调；“国”“这”这类包围结构不拆。</p>
       <div class="sl" id="sliders2"></div>
     </details>
-    <details class="group" id="zf" hidden>
+    <details class="group" id="zf" data-tab="more" hidden>
       <summary><h2>章法</h2><span>轻重、行气、字距</span></summary>
       <p class="note">两到四字一组，浓淡、大小、行气随组起伏。</p>
       <div class="sl" id="sliders3"></div>
@@ -242,7 +279,12 @@ footer details{margin:0 0 6px;max-width:44em}footer summary{cursor:pointer;color
   </details>
   <p>笔画数据来自 <a href="https://github.com/skishore/makemeahanzi">Make Me a Hanzi</a>，经 <a href="https://github.com/chanind/hanzi-writer-data">hanzi-writer-data</a> 整理，共约 9500 个常用字，按 <a href="data/ARPHICPL.txt">Arphic Public License</a> 使用。数据里没有的字会显示成虚线框。</p>
 </footer>
-<button id="jump" type="button">↑ 看效果</button>
+<nav id="dock" aria-label="设置">
+  <button type="button" data-drawer="style" aria-controls="panel" aria-expanded="false">书风</button>
+  <button type="button" data-drawer="paper" aria-controls="panel" aria-expanded="false">纸墨</button>
+  <button type="button" data-drawer="format" aria-controls="panel" aria-expanded="false" hidden>幅式</button>
+  <button type="button" data-drawer="more" aria-controls="panel" aria-expanded="false">细调</button>
+</nav>
 <div id="shot" role="dialog" aria-label="图片"><img id="shotimg" alt="写好的字"><p>在手机上长按图片可以存到相册</p><button id="shotclose" type="button" style="background:#fff;color:#000;border-color:#fff">关闭</button></div>
 
 <script type="module">
@@ -493,16 +535,44 @@ $('shot').addEventListener('click',e=>{if(e.target.id==='shot')$('shot').classLi
 const go=fresh=>state.mode==='sheet'?renderSheet(fresh):render(fresh);
 $('form').addEventListener('submit',e=>{e.preventDefault();go(true)});
 let tm;
-for(const s of SL)$(s.id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>go(false),state.mode==='sheet'?150:60);showJump()});
-// On a phone the sliders sit below the writing; after a change, offer a way back up to see it.
-let resultSeen=true,jumpTm;
-const resultEl=()=>state.mode==='sheet'?$('sheetwrap'):$('sheets');
-if('IntersectionObserver' in window){
-  const io=new IntersectionObserver(es=>{for(const e of es)if(e.target===resultEl())resultSeen=e.isIntersecting;if(resultSeen)$('jump').classList.remove('on')},{threshold:0.15});
-  io.observe($('sheets'));io.observe($('sheetwrap'));
+for(const s of SL)$(s.id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>go(false),state.mode==='sheet'?150:60)});
+/* the drawer (narrow screens) */
+const dockBtns=[...$('dock').children];
+let drawer='',backAt=0,closer=null;
+function openDrawer(tab){
+  if(!drawer){
+    backAt=scrollY;
+    // Android's back gesture closes it, where the browser can tell us
+    try{if(window.CloseWatcher){closer=new CloseWatcher();closer.onclose=()=>closeDrawer()}}catch(e){}
+  }
+  drawer=tab;document.body.dataset.drawer=tab;
+  for(const b of dockBtns)b.setAttribute('aria-expanded',b.dataset.drawer===tab);
+  $('dtitle').textContent=dockBtns.find(b=>b.dataset.drawer===tab).textContent;
+  $('panel').scrollTop=0;
+  for(const e of document.querySelectorAll('header,.composer,footer'))e.inert=true;
 }
-function showJump(){if(resultSeen||wide())return;$('jump').classList.add('on');clearTimeout(jumpTm);jumpTm=setTimeout(()=>$('jump').classList.remove('on'),6000)}
-$('jump').addEventListener('click',()=>{$('jump').classList.remove('on');resultEl().scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
+function closeDrawer(){
+  if(!drawer)return;
+  const was=dockBtns.find(b=>b.dataset.drawer===drawer),held=$('panel').contains(document.activeElement);
+  drawer='';delete document.body.dataset.drawer;closer?.destroy();closer=null;
+  for(const b of dockBtns)b.setAttribute('aria-expanded',false);
+  for(const e of document.querySelectorAll('header,.composer,footer'))e.inert=false;
+  scrollTo(0,backAt);
+  if(held)was.focus({preventScroll:true});
+}
+$('dock').addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.dataset.drawer===drawer?closeDrawer():openDrawer(b.dataset.drawer)});
+$('dclose').addEventListener('click',()=>{closeDrawer()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('shot').classList.contains('on'))closeDrawer()});
+let pull=null;
+$('dhead').addEventListener('pointerdown',e=>pull=e.clientY);
+$('dhead').addEventListener('pointerup',e=>{if(pull!==null&&e.clientY-pull>40)closeDrawer();pull=null});
+matchMedia('(min-width:900px)').addEventListener('change',e=>{if(e.matches)closeDrawer()});
+// the on-screen keyboard covers the foot of the page: lift the drawer above it
+const vv=window.visualViewport;
+if(vv){const fit=()=>{const kb=Math.max(0,innerHeight-vv.height-vv.offsetTop),up=kb>120&&$('panel').contains(document.activeElement);
+  document.body.classList.toggle('kb',up);document.body.style.setProperty('--kb',up?kb+'px':'0px');
+  if(up)document.body.style.setProperty('--dh',Math.round(vv.height*0.5)+'px');else document.body.style.removeProperty('--dh')};
+  vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);$('panel').addEventListener('focusout',()=>setTimeout(fit,100))}
 for(const id of['sign','seal','lead'])$(id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>go(false),300)});
 $('n').addEventListener('change',()=>render(true));
 $('anim').addEventListener('click',()=>state.mode==='sheet'?animateSheet():animate());
@@ -510,25 +580,25 @@ $('newhand').addEventListener('click',()=>{state.hand=newSeed();go(true)});
 function press(box,key,v){for(const b of $(box).children)b.setAttribute('aria-pressed',b.dataset[key]===v)}
 function setStyle(v){state.style=v;press('styles','style',v)}
 function setFormat(v){state.format=v;press('formats','format',v)}
-$('styles').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setStyle(b.dataset.style);go(false);showJump()}});
-$('formats').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setFormat(b.dataset.format);renderSheet(false);showJump()}});
+$('styles').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setStyle(b.dataset.style);go(false)}});
+$('formats').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setFormat(b.dataset.format);renderSheet(false)}});
 function setPaper(v){state.paper=v;press('papers','paper',v)}
 function setGrid(v){state.grid=v;$('grid').setAttribute('aria-pressed',v)}
-$('papers').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setPaper(b.dataset.paper);go(false);showJump()}});
-$('grid').addEventListener('click',()=>{setGrid(!state.grid);renderSheet(false);showJump()});
+$('papers').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setPaper(b.dataset.paper);go(false)}});
+$('grid').addEventListener('click',()=>{setGrid(!state.grid);renderSheet(false)});
 setStyle(state.style);setFormat(state.format);setPaper(state.paper);setGrid(state.grid);
 function setMode(m){
   state.mode=m;const sh=m==='sheet';
   $('mSingle').setAttribute('aria-pressed',!sh);$('mSheet').setAttribute('aria-pressed',sh);
-  $('txt').hidden=sh;$('poem').hidden=!sh;$('signrow').hidden=!sh;$('sheets').hidden=sh;$('sheetwrap').hidden=!sh;$('nlab').hidden=sh;$('zf').hidden=!sh;$('formatSec').hidden=!sh;
+  $('txt').hidden=sh;$('poem').hidden=!sh;$('signrow').hidden=!sh;$('sheets').hidden=sh;$('sheetwrap').hidden=!sh;$('nlab').hidden=sh;$('zf').hidden=!sh;$('formatSec').hidden=!sh;dockBtns[2].hidden=!sh;
   $('status').textContent='';
 }
 $('mSingle').addEventListener('click',()=>{setMode('single');render(true)});
 $('mSheet').addEventListener('click',()=>{setMode('sheet');renderSheet(true)});
 setMode(state.mode==='sheet'?'sheet':'single');
 function setTool(t){state.tool=t;$('brush').setAttribute('aria-pressed',t==='brush');$('pen').setAttribute('aria-pressed',t==='pen');}
-$('brush').addEventListener('click',()=>{setTool('brush');go(false);showJump()});
-$('pen').addEventListener('click',()=>{setTool('pen');go(false);showJump()});
+$('brush').addEventListener('click',()=>{setTool('brush');go(false)});
+$('pen').addEventListener('click',()=>{setTool('pen');go(false)});
 setTool(state.tool);
 let lastW=0;new ResizeObserver(()=>{const w=$('stage').clientWidth;if(Math.abs(w-lastW)>40&&(current||sheetCur)){lastW=w;go(false)}else lastW=w}).observe($('stage'));
 go(true);
