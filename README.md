@@ -4,25 +4,26 @@
 
 ## 能做什么
 
+- **七种书风**：俊逸（取意二王、赵孟頫）、瘦劲（瘦金）、雄厚（颜真卿）、险峻（欧阳询）、方峻（魏碑）、跌宕（米芾、黄庭坚）、朴茂（苏轼）。只取笔意，不是临摹。
 - **单字对比**：输入几个字，一次写出几遍，看每遍的不同。
-- **整幅**：输入一首诗，竖排从右到左写成一幅字，带落款和印章。
+- **整幅**：输入一首诗，竖排从右到左写成一幅字，带落款、印章和引首章；幅式有自然、条幅、斗方、横披。
 - **写字习惯**：潦草度、倾斜、笔压、速度、笔锋（中锋/侧锋），毛笔或钢笔；“换一个人”换一套习惯。
 - **字的结构**：结字变化、左右比例、上下比例、部件松紧、左右高低。
-- **章法（整幅）**：大小变化、行气摆动、字距。
+- **章法（整幅）**：轻重大小、行气摆动、字距。
 - 一笔一笔的书写动画；存成 PNG。
 
 ## 怎么写出来的
 
-1. 每个字取它的笔画中线，以及从楷体字库轮廓量出的、沿笔画 13 处的真实宽度。
-2. 按笔顺把字拆成左右或上下部件，按结构滑块调各部件的大小、间距和高低。
-3. 按结字规律变化：找出主笔写得更长更重，其余笔画让位；中宫收紧、外围舒展；几道横不等长、不平行；几道竖有长短、有向背。
-4. 按这个人的习惯整体调形，再加一点平滑的小抖动。
-5. 按笔画类型（横、竖、撇、捺、点、提、钩、折）配写法：提按、转折顿笔、出锋或回锋；笔头是略扁的斜椭圆，所以横细竖粗；墨会轻轻洇开；写快时外侧笔毛先干，出现飞白。
-6. 整幅模式：每列按字的真实高矮往下排，笔画多的字写大写细；相邻字大小错开、欹侧交替；蘸一次墨写几个字，由浓到枯；相邻两列按每一高度上的笔画边缘互相避让、穿插；落款跟着最后一列放，最后左右居中。
+分四层，每层一个文件：
+
+1. **书风**（`style.js`）：一个人的字是一整套路数，不是几个互不相干的随机数。每个人以一种书风为主，略带另一种，再加自己的小习惯；每写一遍，心情又略有不同（同字异形）。
+2. **结字**（`structure.js`）：把楷体的笔画中线读成横、竖、撇、捺、点、提、钩这些段，每段拟合成一条干净的曲线；按笔顺拆成部件，左右相让；主笔伸展、中宫收紧、横不等长、竖有向背；最后让原来搭住的笔画仍旧搭住，字不会散。
+3. **笔法**（`brush.js`）：笔头是一个带锋尖的水滴，按下变大、提起变小，转向时锋尖慢半拍；一笔的轮廓就是水滴扫过的地方，方头、折肩、钩尖、捺脚由此而来。收笔会带出指向下一笔的锋或牵丝；墨少时笔毛分开，露出飞白。
+4. **章法**（`sheet.js`）：两到四字一组，组首蘸墨，由浓到枯；大小、轻重、欹侧前后照应；字距紧、行距宽，长笔伸进邻行的空处而不碰到字；落款看末行长短决定写在下面还是另起一行。
 
 ## 在其他项目里用：“画一个字”模块
 
-写字的部分是一个独立的 ES 模块 `public/lib/hanzi.js`，不依赖网页，没有构建步骤。网页本身也是用它写字的。给它一个字和一个种子，它就写出这个字、量出墨迹范围，并画到任何 2D 画布上。
+写字的部分是一组独立的 ES 模块，入口是 `public/lib/hanzi.js`，不依赖网页，没有构建步骤。网页本身也是用它写字的。给它一个字和一个种子，它就写出这个字、量出墨迹范围，并画到任何 2D 画布上。
 
 在另一个项目里安装（从 GitHub 直接装）：
 
@@ -38,7 +39,7 @@ import { createLoader, write, draw } from 'hanzi';
 const loader = createLoader({ baseUrl: '/hanzi-data/' });
 const strokes = await loader.load('永');           // 数据里没有这个字时是 null
 
-const glyph = write(strokes, { seed: 7, hand: 42, speed: 0.5, form: 0.6 });
+const glyph = write(strokes, { seed: 7, hand: 42, style: 'junyi', speed: 0.5, form: 0.6 });
 draw(ctx, glyph, { x: 0, y: 0, size: 200 });       // 把 256×256 的字框画成 200 像素见方
 console.log(glyph.box);                             // 墨迹范围和重心，排版时用
 ```
@@ -55,13 +56,14 @@ await drawChar(ctx, '墨', { loader: createLoader({ baseUrl: '/hanzi-data/' }), 
 | 接口 | 作用 |
 | --- | --- |
 | `createLoader({ baseUrl, fetchChunk })` | 按需加载笔画数据；`load(字)`、`loadMany(文字)` |
-| `write(strokes, options)` | 写一个字，返回纯数据（笔画、连带、墨迹范围），可以保存或传给 Worker |
+| `write(strokes, options)` | 写一个字，返回纯数据（笔画和墨迹范围），可以保存或传给 Worker |
 | `draw(ctx, glyph, { x, y, size, frac, color })` | 画到画布上；`frac` 从 0 到 1 用来做一笔一笔的动画 |
 | `measure(glyph)` | 墨迹边界和按墨量算的重心 |
-| `makeHand(seed)` | 一个人的写字习惯，同一个数字总是同一个人 |
+| `makeHand(seed, style?)` | 一个人的书风和习惯，同一个数字总是同一个人；`style` 指定书风 |
+| `STYLES` | 七种书风的名字和参数：`junyi` `shoujin` `xionghou` `xianjun` `fangzhuo` `diedang` `pumao` |
 | `setCanvasFactory(fn)` | 在 Node 里用 `@napi-rs/canvas` 等库时，告诉模块怎么建草稿画布 |
 
-`write` 的选项（都可省略）：`tool`（`'brush'` 或 `'pen'`）、`mess` 潦草度、`slant` 倾斜、`press` 笔压、`speed` 速度、`side` 笔锋、`form` 结字变化（都是 0 到 1），`lr`、`tb`、`gap`、`stag` 结构（-1 到 1），`tilt` 整字欹侧（度）。
+`write` 的选项（都可省略）：`style` 书风（`hand` 是数字时有效）、`tool`（`'brush'` 或 `'pen'`）、`mess` 潦草度、`slant` 倾斜、`press` 笔压、`speed` 速度、`side` 笔锋、`form` 结字变化（都是 0 到 1），`lr`、`tb`、`gap`、`stag` 结构（-1 到 1），`tilt` 整字欹侧（度），`ink` 笔上还剩多少墨（1 刚蘸，0 将枯）。
 
 同一个字、同一个 `seed`、同一个 `hand`、同样的选项，每次结果完全相同；换 `seed` 是同一个人再写一遍，换 `hand` 是换一个人。
 
@@ -79,7 +81,23 @@ const loader = createLoader({
 });
 ```
 
-整幅排版（章法）目前还在 `public/index.html` 里，没有放进模块。
+### 整幅
+
+章法在 `hanzi/sheet` 里，网页的整幅模式也用它。先排版，得到以 CSS 像素为单位的纯数据，再画：
+
+```js
+import { createLoader, makeHand } from 'hanzi';
+import { readText, composeSheet, paintSheet } from 'hanzi/sheet';
+
+const loader = createLoader({ baseUrl: '/hanzi-data/' });
+const chars = async (text) => Promise.all(readText(text).map(async (c) => ({ ...c, strokes: await loader.load(c.c) })));
+
+const sheet = composeSheet(
+  { chars: await chars('海内存知己，天涯若比邻。'), sign: await chars('冬夜试笔'), seal: await chars('个性'), lead: await chars('自在') },
+  { hand: makeHand(5, 'xionghou'), seed: 1, width: 640, format: 'scroll' });   // auto 自然、scroll 条幅、square 斗方、banner 横披
+canvas.width = sheet.W * 2; canvas.height = sheet.H * 2;
+paintSheet(canvas.getContext('2d'), sheet, 2);
+```
 
 运行模块测试：
 
@@ -114,9 +132,14 @@ npm run deploy
 ## 目录
 
 ```
-public/index.html        网页（界面、整幅排版），写字部分来自下面的模块
-public/lib/hanzi.js      “画一个字”模块，其他项目可以引用
-index.d.ts               模块的类型说明
+public/index.html        网页界面，写字和排版来自下面的模块
+public/lib/hanzi.js      “画一个字”模块的入口，其他项目可以引用
+public/lib/style.js      书风和个人习惯
+public/lib/structure.js  读骨架、结字
+public/lib/brush.js      笔法、飞白、绘制
+public/lib/sheet.js      章法：整幅排版、落款、印章、纸
+public/lib/util.js       随机数和几何小工具
+index.d.ts、sheet.d.ts   类型说明
 tests/                   模块测试（npm test）
 public/data/d00–d63.json 笔画数据，按字的编码分成 64 份，只加载用到的那几份
 public/data/ARPHICPL.txt 笔画数据的许可证

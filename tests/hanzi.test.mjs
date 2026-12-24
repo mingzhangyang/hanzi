@@ -2,7 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createLoader, write, measure, makeHand, chunkOf } from '../public/lib/hanzi.js';
+import { createLoader, write, measure, makeHand, chunkOf, STYLES } from '../public/lib/hanzi.js';
+import { readCharacter } from '../public/lib/structure.js';
+import { composeSheet, readText, FORMATS } from '../public/lib/sheet.js';
 
 const dataDir = new URL('../public/data/', import.meta.url);
 const loader = createLoader({
@@ -58,11 +60,98 @@ test('every point is finite and the ink stays near the box for all tools and ext
     const g = write(s, { seed: 11, hand: 5, tool, mess: v, form: v, speed: v, press: v, side: v, lr: v * 2 - 1, gap: v * 2 - 1 });
     for (const st of g.strokes) for (const p of st.pts) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.w) && p.w > 0);
     const m = measure(g);
-    assert.ok(m.x0 > -60 && m.x1 < 316 && m.y0 > -60 && m.y1 < 316, `ink out of range: ${JSON.stringify(m)}`);
+    assert.ok(m.x0 > -75 && m.x1 < 331 && m.y0 > -75 && m.y1 < 345, `ink out of range: ${JSON.stringify(m)}`);
   }
 });
 
 test('a hand is stable for its seed', () => {
   assert.deepEqual(makeHand(99), makeHand(99));
   assert.notDeepEqual(makeHand(99), makeHand(100));
+});
+
+test('strokes are read as the segments a calligrapher would name', async () => {
+  const kinds = async (c) => readCharacter(await loader.load(c)).map((s) => s.segs.map((g) => g.kind).join('')).join(' ');
+  assert.equal(await kinds('永'), 'd hvg hp p n');       // 点 横折钩 横撇 撇 捺
+  assert.equal(await kinds('日'), 'v hv h h');           // the turning stroke of a box ends without a hook
+  assert.equal(await kinds('月'), 'p hvg h h');
+  assert.equal(await kinds('心'), 'd cg d d');           // 卧钩 is one curve and a hook
+  assert.equal(await kinds('九'), 'p hcg');
+  assert.equal(await kinds('之'), 'd hp n');
+});
+
+test('each style stands apart in weight or proportion', async () => {
+  const s = await loader.load('春'), look = {};
+  for (const id of Object.keys(STYLES)) {
+    let w = 0, n = 0, ratio = 0;
+    for (let seed = 1; seed <= 6; seed++) { const g = write(s, { seed, hand: seed, style: id }); for (const st of g.strokes) for (const p of st.pts) { w += p.w; n++; } ratio += g.box.w / g.box.h / 6; }
+    look[id] = { w: w / n, ratio };
+  }
+  assert.ok(look.shoujin.w < look.junyi.w * 0.75 && look.xionghou.w > look.junyi.w * 1.15, JSON.stringify(look));
+  assert.ok(look.xianjun.ratio < look.junyi.ratio * 0.95 && look.pumao.ratio > look.junyi.ratio * 1.1, JSON.stringify(look));
+});
+
+test('a box stays closed however it is written', async () => {
+  // 口: the left upright and the turning stroke start at one corner; the closing stroke meets the upright's foot
+  const s = await loader.load('口');
+  for (let seed = 1; seed <= 40; seed++) {
+    const g = write(s, { seed, hand: seed, mess: 1, form: 1, gap: 1 }), [a, b, c] = g.strokes;
+    const gap = (p, q) => Math.min(...q.pts.map((v) => Math.hypot(v.x - p.x, v.y - p.y) - v.w / 2 - p.w / 2));
+    assert.ok(gap(b.pts[0], a) < 12, `corner open, seed ${seed}`);
+    assert.ok(gap(c.pts[0], a) < 12, `foot open, seed ${seed}`);
+  }
+});
+
+const sheetOf = async (text, opts = {}) => {
+  const fill = async (t) => { const q = readText(t), st = await loader.loadMany(q.map((c) => c.c).join('')); return q.map((c, i) => ({ ...c, strokes: st[i] })); };
+  return composeSheet({ chars: await fill(text), sign: await fill(opts.sign ?? '冬夜试笔'), seal: await fill('个性'), lead: await fill('自在') }, { hand: makeHand(opts.hand ?? 5, opts.style), seed: 1, width: 640, ...opts });
+};
+const POEM = '床前明月光，疑是地上霜。举头望明月，低头思故乡。';
+const inkOf = (it) => it.g.strokes.flatMap((s) => s.pts.map((p) => [p.x * it.sc + it.ox, p.y * it.sc + it.oy, p.w / 2 * it.sc]));
+
+test('punctuation is left out and ends a phrase', () => {
+  const q = readText(POEM);
+  assert.equal(q.length, 20);
+  assert.deepEqual(q.map((c, i) => (c.stop ? i : -1)).filter((i) => i >= 0), [4, 9, 14, 19]);
+});
+
+test('a sheet keeps every character, on the paper, for every format and style', async () => {
+  for (const [i, format] of Object.keys(FORMATS).entries()) for (const style of Object.keys(STYLES)) {
+    const s = await sheetOf(POEM, { format, style, seed: i + 3 });
+    assert.equal(s.items.length, 20);
+    for (const it of [...s.items, ...s.sign]) for (const [x, y, r] of inkOf(it)) assert.ok(x - r > 0 && x + r < s.W && y - r > 0 && y + r < s.H, `${it.c} leaves the paper: ${format} ${style}`);
+    for (const q of s.seals) assert.ok(q.x >= 0 && q.y >= 0 && q.x + q.w <= s.W && q.y + q.h <= s.H, `seal off the paper: ${format} ${style}`);
+    if (format !== 'auto') assert.ok(Math.abs(s.H / s.W / FORMATS[format].ratio - 1) < 0.12, `${format} ${style}: ${s.H / s.W}`);
+  }
+});
+
+test('columns run from right to left and give way to each other', async () => {
+  // height by height, the ink of a column stays clear of the ink of the column on its right
+  let crossed = 0, bands = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const s = await sheetOf(POEM, { seed, hand: seed, style: seed % 2 ? 'pumao' : 'diedang', space: 1, vary: 1 }), cols = [];   // wide characters, columns at their closest
+    s.items.forEach((it, i) => { if (!i || it.y0 < s.items[i - 1].y0) cols.push([]); cols.at(-1).push(it); });
+    const edges = cols.map((c) => { const m = new Map(); for (const it of c) for (const [x, y, r] of inkOf(it)) { const b = Math.round(y / 6), e = m.get(b) ?? [1e9, -1e9]; m.set(b, [Math.min(e[0], x - r), Math.max(e[1], x + r)]); } return m; });
+    for (let j = 1; j < cols.length; j++) {
+      assert.ok(cols[j][0].ax < cols[j - 1][0].ax);
+      for (const [b, [, right]] of edges[j]) { const e = edges[j - 1].get(b); if (e) { bands++; if (right > e[0]) crossed++; } }
+    }
+  }
+  assert.ok(bands > 1000);
+  assert.equal(crossed, 0, `${crossed} of ${bands} bands run into the next column`);
+});
+
+test('the same seed composes the same sheet; the same character is written differently in it', async () => {
+  const a = await sheetOf(POEM), b = await sheetOf(POEM);
+  assert.deepEqual(a.items.map((i) => [i.ox, i.oy, i.sc]), b.items.map((i) => [i.ox, i.oy, i.sc]));
+  const moons = a.items.filter((i) => i.c === '月');
+  assert.equal(moons.length, 2);
+  assert.notDeepEqual(moons[0].g.strokes[0].pts, moons[1].g.strokes[0].pts);
+});
+
+test('odd sheets still compose: one character, no signature, characters the data lacks', async () => {
+  for (const [text, opts] of [['福', {}], ['一', { sign: '' }], ['A春B', { sign: 'X' }], ['山高水长'.repeat(30), { format: 'scroll' }]]) {
+    const s = await sheetOf(text, opts);
+    assert.ok(Number.isFinite(s.W) && Number.isFinite(s.H) && s.H > 0 && s.H < s.W * 6, text);
+    assert.equal(s.items.length, [...text].length);
+  }
 });
