@@ -23,11 +23,16 @@ export const FORMATS={auto:{name:'自然',ratio:1.5},scroll:{name:'条幅',ratio
 export const PAPER='#fbf8ef',SEAL='#bf2c1c';
 /**
  * 纸墨: what is written on and with. ink runs from full to nearly dry; rule and frame are the thin
- * lines between columns and the heavy border around them.
+ * lines between columns and the heavy border around them. mottle is how unevenly the colour lies.
+ * fleck scatters gold leaf (洒金); stone makes the ground a rubbing, and chip wears the characters (碑拓).
  */
 export const PAPERS={
   xuan:{name:'宣纸墨书',base:PAPER,ink:[[13,12,11],[52,48,44]],pen:'#1d2340',rule:'#b4553f',frame:'#a8432f',seal:SEAL,miss:'#b9b1a3',light:'255,255,255',shade:'150,120,70',fibre:['140,115,75',1,'255,255,255',0.35]},
   indigo:{name:'磁青泥金',base:'#17305a',ink:[[236,220,176],[190,166,112]],pen:'#ecdcb0',rule:'#0a1630',frame:'#5a2a26',seal:'#cf3a26',miss:'#7f8cab',light:'70,105,165',shade:'4,12,34',fibre:['150,175,220',0.8,'0,6,24',0.22]},
+  red:{name:'红笺墨书',base:'#cd3323',ink:[[16,10,9],[42,15,11]],pen:'#1a0d0b',rule:'#e0ae55',frame:'#e6bb62',seal:'#f3d483',miss:'#f6cdb0',light:'232,84,56',shade:'120,10,6',fibre:['255,190,120',0.7,'90,5,0',0.14],mottle:0.05,soft:0.08,fleck:1},
+  redgold:{name:'红笺泥金',base:'#b0231c',ink:[[250,224,154],[222,178,98]],pen:'#f6dc9a',rule:'#d9a54c',frame:'#e6bb62',seal:'#f3d483',miss:'#f6cdb0',light:'222,74,50',shade:'95,6,5',fibre:['255,190,120',0.7,'80,4,0',0.14],mottle:0.05,soft:0.08,fleck:0.3},
+  stele:{name:'碑拓',base:'#201f1e',ink:[[240,235,223],[226,220,206]],pen:'#ece7da',rule:'#8f8a7e',frame:'#aaa598',seal:'#cf3a26',miss:'#a9a497',light:'104,101,96',shade:'0,0,0',fibre:['200,195,185',0.35,'0,0,0',0.25],mottle:0.22,soft:0.16,stone:1,chip:1},
+  sutra:{name:'硬黄写经',base:'#dfbf7c',ink:[[26,19,13],[68,50,32]],pen:'#2b2016',rule:'#8f6c37',frame:'#9a6532',seal:SEAL,miss:'#6b4e25',light:'246,222,160',shade:'165,115,45',fibre:['130,90,35',1,'255,240,195',0.25],mottle:0.022,soft:0.07},
 };
 const EM=0.9;                                       // a character's 256 box, in units of the character size u
 const inkLen=st=>st.reduce((t,p)=>{let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return t+L},0);
@@ -35,6 +40,8 @@ const median=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[s.length>>1]:
 const tone=(ink,paper)=>{const k=clamp(1-ink,0,1),[a,b]=PAPERS[paper].ink;return`rgb(${a.map((v,i)=>Math.round(lerp(v,b[i],k*0.8)))})`};
 /** The ink colour for a paper and tool; ink is 1 for a full brush, 0 for a dry one. */
 export const inkOn=(paper,tool,ink=1)=>tool==='pen'?PAPERS[paper].pen:tone(ink,paper);
+/** How a paper changes the writing itself: characters cut in stone are worn, and never run dry. */
+export const wearOn=(paper,tool)=>tool==='pen'?0:PAPERS[paper].chip||0;
 
 /* 1. the rhythm: how big, how heavy and how wet each character is, and how it leans */
 function pace(chars,h,o,P,r){
@@ -56,7 +63,7 @@ function pace(chars,h,o,P,r){
       size*=1+h.grade*(z<0?0.26:0.10)*z;size=clamp(size,0.62,1.5);            // 大小随字: 二 stays small, 燕 stands tall
       const tilt=-0.55*prevTilt+gauss(r)*1.7*h.lively*(o.form*2);prevTilt=tilt;
       const co={...o,tilt,ink:lerp(load,1,h.calm*0.6),press:clamp(o.press+P.vary*(0.22*big-0.14*Math.max(0,z)+0.16*Math.max(0,-z))+(load-0.6)*0.30*(1-0.7*h.calm),0.12,1),speed:clamp(o.speed+(1-load)*0.35*(1-h.calm)-0.1*big,0,1)};
-      co.color=inkOn(P.paper,o.tool,load);
+      co.color=inkOn(P.paper,o.tool,load);co.chip=wearOn(P.paper,o.tool);
       const g=c.strokes?write(c.strokes,{...co,hand:h,seed:(r()*4294967296)>>>0}):null;
       items.push({c:c.c,g,o:g?{...g.options}:co,size,off,first:k===0,last:k===n-1,breath:lerp(0.55+r()*0.75,1,h.calm*0.8)});
       load=Math.max(0.1,load-L/med*(0.10+0.07*o.speed+0.05*h.dry)*(0.8+r()*0.4)*(1-0.5*h.calm));
@@ -104,7 +111,7 @@ export function composeSheet({chars,sign=[],seal=[],lead=[]},{hand,options,seed=
   const gap=it=>(0.02+space*0.24+0.07*h.calm)*it.breath+(it.last?0.05+0.06*vary:0);
   const colK=lerp(1.0,1.2,clamp(1.2-space,0,1))*lerp(1,h.aspect,0.6);
   const sizeS=0.40,signIn=sign.filter(c=>c.c.trim()).map(c=>{
-    const so={...o,press:o.press*lerp(0.72,0.95,h.calm),mess:Math.min(1,o.mess+0.12),speed:Math.min(1,o.speed+0.12),ink:0.8,color:inkOn(paper,o.tool,0.86)};
+    const so={...o,press:o.press*lerp(0.72,0.95,h.calm),mess:Math.min(1,o.mess+0.12),speed:Math.min(1,o.speed+0.12),ink:0.8,color:inkOn(paper,o.tool,0.86),chip:wearOn(paper,o.tool)};
     const g=c.strokes?write(c.strokes,{...so,hand:h,seed:(r()*4294967296)>>>0}):null;return{c:c.c,g,o:g?{...g.options}:so,size:(0.92+0.16*r())*sizeS}});
   const sealN=seal.length,sc2=sealN>2?2:1,sr=Math.ceil(sealN/sc2)||1,sealW=sealN?(sc2===1?0.27:0.42):0,sealH=sealN?(sc2===1&&sr===1?0.27:sc2===1?0.46:0.42):0;
   const signLen=signIn.reduce((t,it)=>t+tall(it)+0.035,0),signU=signLen+(sealN?0.16+sealH:0);
@@ -202,9 +209,9 @@ export function composeSheet({chars,sign=[],seal=[],lead=[]},{hand,options,seed=
 }
 
 /* ---------- painting ---------- */
-/** Bare paper, with a few fibres and a slightly uneven tone: warm 宣纸, or 磁青纸 dyed with indigo. */
+/** Bare paper, with a few fibres and a slightly uneven tone: warm 宣纸, or one of the coloured papers. */
 export function paintPaper(ctx,w,h,seed=1,px=1,paper='xuan'){
-  const P=PAPERS[paper]||PAPERS.xuan,dyed=P!==PAPERS.xuan,soft=dyed?0.10:0.03;
+  const P=PAPERS[paper]||PAPERS.xuan,dyed=P!==PAPERS.xuan,soft=P.soft??(dyed?0.10:0.03),mot=P.mottle??0.10;
   ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.fillStyle=P.base;ctx.fillRect(0,0,w,h);
   const r=rng(seed^0x9a9e),n=Math.min(1600,Math.round(w*h/(px*px)/420));
   // the uneven tone is soft, so it is painted small and stretched
@@ -212,12 +219,46 @@ export function paintPaper(ctx,w,h,seed=1,px=1,paper='xuan'){
   for(let i=0;i<14;i++){const x=r()*sw,y=r()*sh,R=(0.15+0.3*r())*Math.max(sw,sh),g=x2.createRadialGradient(x,y,0,x,y,R),t=r()<0.5?P.shade:P.light;g.addColorStop(0,`rgba(${t},${soft})`);g.addColorStop(1,`rgba(${t},0)`);x2.fillStyle=g;x2.fillRect(0,0,sw,sh)}
   if(dyed){                                                    // dye takes unevenly: a fine mottle, and darker towards the edges
     const no=noise2(seed),im=x2.getImageData(0,0,sw,sh),d=im.data;
-    for(let y=0,i=0;y<sh;y++)for(let x=0;x<sw;x++,i+=4){const e=Math.min(x,y,sw-1-x,sh-1-y)/sw,k=1+0.10*no(x*0.35,y*0.35)+0.04*no(x*0.9+9,y*0.9)-0.22*Math.exp(-e*22);d[i]*=k;d[i+1]*=k;d[i+2]*=k}
+    for(let y=0,i=0;y<sh;y++)for(let x=0;x<sw;x++,i+=4){const e=Math.min(x,y,sw-1-x,sh-1-y)/sw,k=1+mot*no(x*0.35,y*0.35)+0.4*mot*no(x*0.9+9,y*0.9)-0.22*Math.min(1,mot*5+0.5)*Math.exp(-e*22);d[i]*=k;d[i+1]*=k;d[i+2]*=k}
     x2.putImageData(im,0,0)}
   ctx.imageSmoothingEnabled=true;ctx.drawImage(c,0,0,sw,sh,0,0,w,h);
   ctx.lineCap='round';
   for(let i=0;i<n;i++){const x=r()*w,y=r()*h,a=r()*6.28,l=(2+r()*8)*px,b=a+(r()-0.5)*1.6;ctx.strokeStyle=r()<0.65?`rgba(${P.fibre[0]},${(0.03+0.05*r())*P.fibre[1]})`:`rgba(${P.fibre[2]},${P.fibre[3]})`;ctx.lineWidth=(0.25+0.35*r())*px;
     ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+Math.cos(a)*l*0.5,y+Math.sin(a)*l*0.5,x+Math.cos(a)*l*0.5+Math.cos(b)*l*0.5,y+Math.sin(a)*l*0.5+Math.sin(b)*l*0.5);ctx.stroke()}
+  if(P.fleck)goldLeaf(ctx,w,h,seed,P.fleck);
+  if(P.stone)rubbing(ctx,w,h,seed);
+}
+/* lengths are in units of the sheet, so a phone and a saved picture show the same paper */
+const unitOf=(w,h)=>Math.min(w,h*1.4)/600;
+const shard=(ctx,x,y,s,r)=>{const a=r()*6.28,n=4+Math.floor(r()*3);for(let k=0;k<n;k++){const b=a+k/n*6.28,d=s*(0.55+0.6*r());k?ctx.lineTo(x+Math.cos(b)*d,y+Math.sin(b)*d*0.8):ctx.moveTo(x+Math.cos(b)*d,y+Math.sin(b)*d*0.8)}ctx.closePath()};
+/* 洒金: gold leaf shaken over the paper, mostly dust, here and there a flake, thicker in some places */
+function goldLeaf(ctx,w,h,seed,much){
+  const r=rng(seed^0x601d),no=noise2(seed^0x601d),U=unitOf(w,h),A=w*h/(U*U*1e5);
+  for(const[tint,alpha,n,lo,hi,p]of[['#f0cd78',0.55,150,0.25,0.7,1],['#e8c066',0.75,120*much,0.7,2.8,2],['#f3d487',0.88,46*much,1.6,6.4,2],['#c98f38',0.7,40*much,0.8,4,2]]){
+    ctx.fillStyle=tint;ctx.globalAlpha=alpha;ctx.beginPath();
+    for(let i=0;i<n*A;i++){const x=r()*w,y=r()*h,s=lo+(hi-lo)*Math.pow(r(),p),keep=0.55+0.6*no(x/U*0.011,y/U*0.011);if(r()<keep)shard(ctx,x,y,s*U,r);else for(let k=0;k<3;k++)r()}
+    ctx.fill()}
+  ctx.globalAlpha=1;
+}
+/* 碑拓: ink dabbed over paper laid on a stone. Whatever is broken in the stone stays white. */
+function rubbing(ctx,w,h,seed){
+  const r=rng(seed^0x57e1),no=noise2(seed^0x57e1),U=unitOf(w,h),A=w*h/(U*U*1e5),bone='#e6dfcf';
+  // the weave of the dabber, uneven and dry in places
+  for(const[tint,alpha,n]of[['#000',0.22,1500],['#b9b3a6',0.10,1700]]){ctx.fillStyle=tint;ctx.globalAlpha=alpha;ctx.beginPath();
+    for(let i=0;i<n*A;i++){const x=r()*w,y=r()*h,s=(0.3+0.9*r())*U;ctx.rect(x,y,s*(1+r()),s)}ctx.fill()}
+  // 石花: pits, crowded where the stone has weathered
+  for(const[alpha,n,lo,hi,p]of[[0.32,1500,0.2,0.9,1],[0.62,900,0.25,1.7,2],[0.85,300,0.4,4.2,3]]){ctx.fillStyle=bone;ctx.globalAlpha=alpha;ctx.beginPath();
+    for(let i=0;i<n*A;i++){const x=r()*w,y=r()*h,v=no(x/U*0.012,y/U*0.012)+0.5*no(x/U*0.05+7,y/U*0.05),q=r(),s=lo+(hi-lo)*Math.pow(r(),p);if(q<0.05+0.95*smooth(0.25,0.95,v))shard(ctx,x,y,s*U*(1+0.5*smooth(0.4,1,v)),r)}
+    ctx.fill()}
+  // a few cracks
+  ctx.fillStyle=bone;ctx.globalAlpha=0.55;ctx.beginPath();
+  for(let c=0,n=1+Math.floor(r()*2.6);c<n;c++){let x=r()*w,y=r()<0.5?0:r()*h,a=(r()<0.5?0.5:1.1)+r()*1.3;const L=(140+320*r())*U;
+    for(let l=0;l<L;l+=1.1*U){a+=(r()-0.5)*0.3;x+=Math.cos(a)*1.1*U;y+=Math.sin(a)*1.1*U;const t=0.75*Math.sin(Math.PI*l/L)+0.5*no(l/U*0.06,c*9);if(t>0.1)shard(ctx,x,y,(0.5+t*1.3)*U,r)}}
+  ctx.fill();
+  // the paper is larger than the stone: a bare, ragged margin
+  const m=0.020*Math.min(w,h*1.4),pt=[],edge=(x0,y0,x1,y1,nx,ny,k)=>{const L=Math.hypot(x1-x0,y1-y0),n=Math.ceil(L/(1.6*U));for(let i=0;i<n;i++){const t=i/n,s=t*L/U,d=m*(0.35*no(s*0.018,k*7)+0.16*no(s*0.12,k*7+3)+0.10*no(s*0.6,k*7+5)+0.5*Math.max(0,no(s*0.035,k*7+11)-0.45));pt.push([x0+(x1-x0)*t+nx*d,y0+(y1-y0)*t+ny*d])}};
+  edge(m,m,w-m,m,0,1,1);edge(w-m,m,w-m,h-m,-1,0,2);edge(w-m,h-m,m,h-m,0,-1,3);edge(m,h-m,m,m,1,0,4);
+  ctx.globalAlpha=1;ctx.fillStyle='#ece5d5';ctx.beginPath();ctx.rect(0,0,w,h);pt.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();ctx.fill('evenodd');
 }
 /** 界格: thin rules between the columns and a worn heavy border, as printed from a block. */
 export function paintGrid(ctx,sheet,px){
