@@ -1,13 +1,17 @@
 {
   "name": "hanzi",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "description": "画一个字：用程序写出有个性的楷体毛笔字，同一个字每次都不完全一样",
+  "description": "画一个字：用程序写出有个性的毛笔字，同一个字每次都不完全一样",
   "exports": {
     ".": {
       "types": "./index.d.ts",
       "default": "./public/lib/hanzi.js"
+    },
+    "./sheet": {
+      "types": "./sheet.d.ts",
+      "default": "./public/lib/sheet.js"
     },
     "./data/*": "./public/data/*"
   },

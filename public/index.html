@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>有个性的汉字 · 在线写毛笔字，生成有个性的手写书法</title>
-<meta name="description" content="输入汉字或一首诗，在线写出有个性的楷书毛笔字：同一个字每写一遍都不一样，可调潦草度、笔压、速度和字的结构，整幅模式自动竖排成书法作品，带落款和印章，可存成图片。">
+<meta name="description" content="输入汉字或一首诗，在线写出有个性的毛笔字：七种书风，同一个字每写一遍都不一样，可调笔压、速度和字的结构，整幅模式自动排成条幅、斗方或横披，带落款和印章，可存成图片。">
 <meta name="keywords" content="毛笔字生成器,书法生成器,手写字生成,个性签名字体,楷书,在线书法,诗词书法,毛笔字在线制作">
 <link rel="canonical" href="https://hanzi.orangely.xyz/">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -60,6 +60,7 @@ button:disabled{opacity:.5}
 .sign{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 8px}.sign label{display:flex;align-items:center;gap:6px;font-size:15px}.sign input{font:16px inherit;font-family:inherit;width:9em;min-height:44px;padding:0 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 #sheetwrap{background:var(--paper);border-radius:6px;box-shadow:0 0 0 1px var(--paperline);max-width:720px;margin:0 auto}#sheet{display:block;width:100%}
 [hidden]{display:none!important}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chips button{padding:0 14px;border-color:var(--line)}.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .tools label{display:flex;align-items:center;gap:6px;font-size:15px}
 select{font:16px inherit;font-family:inherit;min-height:44px;padding:0 8px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -94,7 +95,8 @@ footer details{margin:10px 0}footer summary{cursor:pointer;color:var(--ink);font
   .mode button{flex:1}
   .tools button{flex:1 1 auto}
   .hand{padding:12px 12px 4px;margin:8px -4px 18px}
-  .sign input{width:7.5em}
+  .sign input{width:7em}
+  .chips button{flex:1 1 auto;padding:0 10px}
   /* the whole sheet fits on one screen, so it can be seen and saved at a glance */
   #sheet{max-height:calc(100svh - 32px);object-fit:contain}
 }
@@ -107,7 +109,7 @@ footer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
   <div class="seal" aria-hidden="true">个性</div>
   <div>
     <h1>有个性的汉字</h1>
-    <p>同一个字，每写一遍都不完全一样。下面的滑块就是这个人的写字习惯。</p>
+    <p>同一个字，每写一遍都不完全一样。选一种书风，下面的滑块就是这个人的写字习惯。</p>
   </div>
 </header>
 <main id="main">
@@ -123,7 +125,9 @@ footer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
   <div class="sign" id="signrow" hidden>
     <label>落款 <input id="sign" maxlength="12" value="冬夜试笔" autocomplete="off"></label>
     <label>印章 <input id="seal" maxlength="4" value="个性" autocomplete="off"></label>
+    <label>引首章 <input id="lead" maxlength="3" value="自在" autocomplete="off"></label>
   </div>
+  <div class="chips" id="formats" role="group" aria-label="幅式" hidden></div>
   <div id="status">正在准备笔画数据…</div>
   <div id="sheets"></div>
   <div id="sheetwrap" hidden><canvas id="sheet" role="img" aria-label="整幅书法"></canvas></div>
@@ -137,29 +141,33 @@ footer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 
   <section class="hand">
     <h2>这个人的写字习惯</h2>
+    <div class="chips" id="styles" role="group" aria-label="书风"></div>
     <p id="who"></p>
     <div class="pen" role="group" aria-label="用什么笔">
       <button id="brush" type="button" aria-pressed="true">毛笔</button>
       <button id="pen" type="button" aria-pressed="false">钢笔</button>
       <button id="newhand" type="button">换一个人</button>
     </div>
+    <p class="note">书风是一整套笔法和体势。选“随人”，每换一个人书风也跟着换；选定一种，换的就是同一路数里的另一个人。</p>
     <div class="sl" id="sliders"></div>
     <h3>字的结构</h3>
     <p class="note">页面会按笔顺自动把字拆成左右或上下两块（能拆成三块的也会再拆）。包围结构的字，比如“国”“这”，不拆。</p>
     <div class="sl" id="sliders2"></div>
     <div id="zf" hidden>
     <h3>章法（整幅）</h3>
-    <p class="note">各列按字的高矮自然往下排，不对成格子；笔画多的字写大写细，笔画少的写小写重，相邻字大小错开；蘸一次墨写几个字，墨色由浓到枯；相邻两列互相避让、穿插；一列的中线轻轻摆动，相邻字重心接得上；写快时字与字之间会有牵丝连带。</p>
+    <p class="note">两到四个字为一组，组内靠紧，组间透一口气；一组开头蘸墨，由浓到枯；笔画多的字写大写细，笔画少的写小写重，偶尔放开一个字，旁边的字让着它；字距紧、行距宽，一行的中线随字组轻轻摆动；长笔伸进邻行的空处，不碰到字。</p>
     <div class="sl" id="sliders3"></div>
     </div>
   </section>
 </main>
 <footer>
-  <p>用程序写毛笔字：输入几个字或一首诗，按楷书笔画和书法规律写出来，同一个字每写一遍都不一样，可以存成图片。</p>
+  <p>用程序写毛笔字：输入几个字或一首诗，按笔法、结字和章法的规律写出来，有七种书风，同一个字每写一遍都不一样，可以存成图片。</p>
   <details>
   <summary>怎么写出来的</summary>
-  <p>单字：每个字取它的笔画中线，先按笔顺把字拆成左右或上下几块，按结构滑块调各块的大小、间距和高低，再按书法结字的规律变化：找出主笔写得更长更重，其余笔画让着它，中宫收紧、外围舒展，几道横画不等长、不平行，几道竖画有长短、有向背（“结字变化”滑块控制多少）；然后按这个人的习惯整体调形（比如横画往右上扬、字形偏窄），每写一遍再给整字、每一笔、每个点加一点平滑的随机偏移，最后按笔法来写：先认出每一笔是横、竖、撇、捺、点、提、钩还是带折的笔画，横竖起笔先藏锋（笔尖从左上落下再向右下按），行笔略提，转折处顿笔，横画和垂露竖收笔回锋，悬针、撇、提、钩出锋，捺画由轻到重、捺脚再出锋；笔头是略扁的斜椭圆，所以横细竖粗，侧锋越多越明显；墨落纸上会轻轻洇开；写快了外侧笔毛先干，出现飞白和连笔。</p>
-  <p>整幅模式：竖排从右到左，每列按字的实际高矮往下排，不横向对齐，所以各列字数可以不同；先算每个字的墨量，笔画多的写大写细、笔画少的写小写重，相邻两字大小错开，字的欹侧左右交替、互相扶正；蘸一次墨写几个字，先浓后淡、越写越枯，再蘸；相邻两列靠得比字宽还近，每个字按每一高度上右边一列的笔画边缘左右让位，有空处就往里靠，互相穿插；每列中线按平滑曲线轻轻摆动，字按墨色重心对齐；每隔几个字安排一处轻重对比；写快时上一字的收笔牵丝连到下一字的起笔；最后落款、盖印：最后一列较短时，落款写在它下面的空处；否则另起一列，起头比正文低、结尾不低于正文，靠着最后一列避让，印章盖在落款下面；整幅再左右居中。标点会被略去。</p>
+  <p>书风：一个人的字不是几个互不相干的随机数，而是一整套路数。页面里有七种：俊逸（取意二王、赵孟頫）、瘦劲（瘦金）、雄厚（颜真卿）、险峻（欧阳询）、方峻（魏碑）、跌宕（米芾、黄庭坚）、朴茂（苏轼）。每个人以一种为主，略带另一种，再加上自己的小习惯。这里只是取其笔意，不是临摹，也不能当作这几家的字来认。</p>
+  <p>结字：取字的笔画中线，认出每一笔由横、竖、撇、捺、点、提、钩里的哪几段组成；按笔顺拆成左右或上下几块，调大小、间距和高低，窄的左旁写小、抬高，让出右边；找出主笔写长写重，其余让着它；中宫收紧、外围舒展，横不等长也不平行，竖有向背；最后让原来搭在一起的笔画仍旧搭住，字就不会散。</p>
+  <p>笔法：笔头落在纸上是一个带锋尖的水滴，按下去变大，提起来变小，转向时锋尖慢半拍跟过来；一笔的样子就是这个水滴扫过的地方，所以方头、折肩、钩尖、捺脚都是写出来的，不是贴上去的。写得快、连带多的书风，收笔会带出指向下一笔的锋，或者直接牵丝连过去；墨少时外侧笔毛先分开，露出飞白。</p>
+  <p>章法：竖排从右到左，两到四个字一组，遇到标点就断开；一组开头蘸墨，先浓后枯；字的大小、轻重、欹侧前后照应；字距紧、行距宽，每一行沿自己的中线轻轻摆动，长笔可以伸进邻行的空处。最后一行短，落款就写在它下面，否则另起一行；印章盖在落款下面，引首章盖在第一行右边。“自然”幅式让纸跟着字走，条幅、斗方、横披用固定的比例。标点会被略去。</p>
   </details>
   <p>笔画数据来自 <a href="https://github.com/skishore/makemeahanzi">Make Me a Hanzi</a>，经 <a href="https://github.com/chanind/hanzi-writer-data">hanzi-writer-data</a> 整理，共约 9500 个常用字，按 <a href="data/ARPHICPL.txt">Arphic Public License</a> 使用。数据里没有的字会显示成虚线框。</p>
 </footer>
@@ -167,49 +175,55 @@ footer{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
 <div id="shot" role="dialog" aria-label="图片"><img id="shotimg" alt="写好的字"><p>在手机上长按图片可以存到相册</p><button id="shotclose" type="button" style="background:#fff;color:#000;border-color:#fff">关闭</button></div>
 
 <script type="module">
-import {rng,gauss,newSeed,makeHand,createLoader,writeChar,links,drawStroke,drawLink,makeLink,dirOf,box} from './lib/hanzi.js';
+import {newSeed,makeHand,STYLES,createLoader,write,drawStroke} from './lib/hanzi.js';
+import {FORMATS,readText,composeSheet,paintPaper,paintItem,paintThread,paintSeal,paintSheet} from './lib/sheet.js';
 {
 const $ = i => document.getElementById(i);
-
 
 /* ---------- settings ---------- */
 const SL=[
   {id:'mess',name:'潦草度',lo:'工整',hi:'潦草',v:35},
-  {id:'slant',name:'倾斜',lo:'向左',hi:'向右',v:55},
+  {id:'slant',name:'倾斜',lo:'向左',hi:'向右',v:50},
   {id:'press',name:'笔压',lo:'轻',hi:'重',v:50},
-  {id:'speed',name:'速度',lo:'慢写',hi:'快写（飞白、连笔）',v:40},
-  {id:'side',name:'笔锋',lo:'中锋（圆润）',hi:'侧锋（扁、横细竖粗）',v:40},
+  {id:'speed',name:'速度',lo:'慢写',hi:'快写（飞白、牵丝）',v:40},
+  {id:'side',name:'笔锋',lo:'中锋（圆润）',hi:'侧锋（方峻）',v:40},
   {id:'jiezi',name:'结字变化',lo:'规整',hi:'主次分明、收放有度',v:55,g:2},
   {id:'lr',name:'左右比例',lo:'左边窄',hi:'左边宽',v:50,g:2},
   {id:'tb',name:'上下比例',lo:'上边小',hi:'上边大',v:50,g:2},
   {id:'gap',name:'部件松紧',lo:'挤在一起',hi:'分得开',v:50,g:2},
   {id:'stag',name:'左右高低',lo:'左低右高',hi:'左高右低',v:50,g:2},
-  {id:'vary',name:'大小变化',lo:'一样大',hi:'大小错落',v:55,g:3},
+  {id:'vary',name:'轻重大小',lo:'一样大',hi:'大小错落、轻重对比',v:55,g:3},
   {id:'sway',name:'行气摆动',lo:'笔直',hi:'左右摆动',v:45,g:3},
-  {id:'space',name:'字距',lo:'紧',hi:'松',v:45,g:3},
+  {id:'space',name:'字距',lo:'紧',hi:'松',v:35,g:3},
 ];
 const sliderHTML=list=>list.map(s=>`<label for="${s.id}"><span class="t"><span>${s.name}</span><span>${s.lo} ↔ ${s.hi}</span></span><input type="range" id="${s.id}" min="0" max="100" value="${s.v}"></label>`).join('');
 $('sliders').innerHTML=sliderHTML(SL.filter(s=>!s.g));
 $('sliders2').innerHTML=sliderHTML(SL.filter(s=>s.g===2));
 $('sliders3').innerHTML=sliderHTML(SL.filter(s=>s.g===3));
+$('styles').innerHTML=[['','随人'],...Object.entries(STYLES).map(([k,s])=>[k,s.name])].map(([k,n])=>`<button type="button" data-style="${k}">${n}</button>`).join('');
+$('formats').innerHTML=Object.entries(FORMATS).map(([k,f])=>`<button type="button" data-format="${k}">${f.name}</button>`).join('');
 
-let state={hand:newSeed(),tool:'brush',mode:'single'};
-try{const s=JSON.parse(localStorage.getItem('gxhz')||'null');if(s){state=Object.assign(state,s.state||{});for(const k in (s.sl||{}))if($(k))$(k).value=s.sl[k];if(s.txt)$('txt').value=s.txt;if(s.n)$('n').value=s.n;for(const k of['poem','sign','seal'])if(typeof s[k]==='string')$(k).value=s[k]}}catch(e){}
-function persist(){try{localStorage.setItem('gxhz',JSON.stringify({state,sl:Object.fromEntries(SL.map(s=>[s.id,$(s.id).value])),txt:$('txt').value,n:$('n').value,poem:$('poem').value,sign:$('sign').value,seal:$('seal').value}))}catch(e){}}
+let state={hand:newSeed(),style:'',format:'auto',tool:'brush',mode:'single'};
+const TEXTS=['txt','poem','sign','seal','lead'],STORE='gxhz2';
+// saved by an earlier version of the page: keep what was typed, not the old slider scale
+try{const old=JSON.parse(localStorage.getItem('gxhz')||'null');if(old&&!localStorage.getItem(STORE))for(const k of['txt','poem','sign','seal'])if(typeof old[k]==='string')$(k).value=old[k]}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(STORE)||'null');if(s){state=Object.assign(state,s.state||{});for(const k in (s.sl||{}))if($(k))$(k).value=s.sl[k];if(s.n)$('n').value=s.n;for(const k of TEXTS)if(typeof s[k]==='string')$(k).value=s[k]}}catch(e){}
+if(!STYLES[state.style])state.style='';if(!FORMATS[state.format])state.format='auto';
+function persist(){try{localStorage.setItem(STORE,JSON.stringify({state,sl:Object.fromEntries(SL.map(s=>[s.id,$(s.id).value])),n:$('n').value,...Object.fromEntries(TEXTS.map(k=>[k,$(k).value]))}))}catch(e){}}
 const val=id=>$(id).value/100;
 
-/* personality: stable habits from the hand seed */
-const habits=()=>makeHand(state.hand);
+/* personality: a style and stable habits from the hand seed */
+const habits=()=>makeHand(state.hand,state.style||undefined);
 function describe(h){
   const bits=[];
   bits.push(`横画往右上扬约 ${h.rise.toFixed(0)}°`);
-  bits.push(h.narrow<0.96?'字形偏瘦长':h.narrow>1.02?'字形偏宽扁':'字形宽窄适中');
-  bits.push(h.curl>0.6?'转折处偏圆':'转折处较方');
-  bits.push(h.weight>1.05?'下笔偏重':h.weight<0.95?'下笔偏轻':'');
+  bits.push(h.aspect<0.92?'字形修长':h.aspect>1.08?'字形偏扁':'字形方正');
+  bits.push(h.core>0.9?'中宫收得紧':h.core<0.3?'中宫宽博':'');
+  bits.push(h.reach>1.3?'主笔放得很长':'');
+  bits.push(h.square>0.9?'转折方':h.square<0.4?'转折圆':'');
   bits.push(h.lrB>0.12?'左右结构的字左边写得宽':h.lrB<-0.12?'左右结构的字左边写得窄':'');
-  bits.push(h.gapB>0.12?'部件之间留得开':h.gapB<-0.12?'部件挨得紧':'');
   bits.push(h.stagB>0.12?'习惯左高右低':h.stagB<-0.12?'习惯左低右高':'');
-  $('who').textContent=`笔迹编号 ${h.id}：`+bits.filter(Boolean).join('，')+'。点“换一个人”会换一套习惯。';
+  $('who').textContent=`笔迹编号 ${h.id}，书风${h.name}（${h.note}）。`+bits.filter(Boolean).join('，')+'。';
 }
 
 /* ---------- data ---------- */
@@ -218,11 +232,12 @@ async function getChars(text){
   const chars=[...text],got=await loader.loadMany(text);
   return chars.map((c,i)=>c.trim()?{c,strokes:got[i]}:{c,space:true});
 }
+const FAILED='笔画数据没有加载成功，请检查网络后再点一次“再写一遍”。';
 
 /* ---------- page ---------- */
-let current=null; // {chars, versions:[[{strokes,links}|null]], cells:[[canvas]]}
+let current=null; // {chars, versions:[[glyph|null]], cells:[[canvas]]}
 let animToken=0;
-function opts(){return{nib:-20+habits().nib,mess:val('mess'),slant:val('slant'),press:val('press'),speed:val('speed'),side:val('side'),form:val('jiezi'),lr:val('lr')*2-1,tb:val('tb')*2-1,gap:val('gap')*2-1,stag:val('stag')*2-1,tool:state.tool}}
+function opts(){return{mess:val('mess'),slant:val('slant'),press:val('press'),speed:val('speed'),side:val('side'),form:val('jiezi'),lr:val('lr')*2-1,tb:val('tb')*2-1,gap:val('gap')*2-1,stag:val('stag')*2-1,tool:state.tool}}
 function cellSize(){
   const w=$('sheets').clientWidth-20;
   const n=Math.max(1,[...$('txt').value].length);
@@ -235,15 +250,12 @@ async function render(fresh){
   const text=$('txt').value.trim()||'永';
   animToken++;
   let chars;
-  try{chars=await getChars(text)}catch(e){$('status').textContent='笔画数据没有加载成功，请检查网络后再点一次“再写一遍”。';return}
+  try{chars=await getChars(text)}catch(e){$('status').textContent=FAILED;return}
   const h=habits();describe(h);
   const o=opts(),N=+$('n').value,S=cellSize();
   if(fresh||!current||current.text!==text||current.N!==N)current={text,N,seeds:Array.from({length:N},newSeed)};
   current.chars=chars;current.S=S;current.o=o;
-  current.versions=current.seeds.map(sd=>{
-    const r=rng(sd^state.hand);
-    return chars.map(c=>{if(!c.strokes)return null;const st=writeChar(c.strokes,h,r,o);return{st,ln:links(st,r,o)}});
-  });
+  current.versions=current.seeds.map(sd=>chars.map((c,i)=>c.strokes?write(c.strokes,{...o,hand:h,seed:sd+i*7919}):null));
   const miss=chars.filter(c=>!c.space&&!c.strokes).map(c=>c.c);
   $('status').textContent=miss.length?`数据里没有这些字：${[...new Set(miss)].join(' ')}（用虚线框占位）`:'';
   const box=$('sheets');box.textContent='';
@@ -259,292 +271,97 @@ async function render(fresh){
       const cv=document.createElement('canvas');cv.width=cv.height=Math.round(S*DPR);cv.style.width=cv.style.height=S+'px';
       cv.setAttribute('role','img');cv.setAttribute('aria-label',c.c);
       row.append(cv);cells.push(cv);
-      paint(cv,ver[ci],o);
+      paint(cv,ver[ci]);
     });
     current.cells.push(cells);
     box.append(sh);
   });
   persist();
 }
-function geom(cv){const px=cv.width,sc=px*0.84/256;return{sc,ox:px/2-128*sc,oy:px/2-128*sc}}
-function paint(cv,w,o,stopStroke=Infinity){
+/* centre the ink in its cell; a character whose long strokes would be cut off is drawn a little smaller */
+function geom(cv,g){const px=cv.width,b=g.box,sc=Math.min(px*0.84/256,px*0.97/Math.max(b.w,b.h));return{sc,ox:px/2-(b.x0+b.w/2)*sc,oy:px/2-(b.y0+b.h/2)*sc}}
+function paint(cv,g){
   const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);
-  const {sc,ox,oy}=geom(cv);
-  w.st.forEach((s,i)=>{if(i<stopStroke)drawStroke(ctx,s,s.pts.length,sc,ox,oy,o)});
-  w.ln.forEach(l=>{const i=w.st.findIndex(s=>s.pts.at(-1)===l.a);if(i+1<stopStroke)drawLink(ctx,l,sc,ox,oy,o)});
+  const{sc,ox,oy}=geom(cv,g);
+  for(const s of g.strokes)drawStroke(ctx,s,s.pts.length,sc,ox,oy,g.options);
 }
 
 /* stroke-by-stroke animation of every version at once */
+const ease=f=>f*f*(3-2*f);
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const play=(dur,tok,frame)=>new Promise(res=>{const t0=performance.now(),step=now=>{
+  if(tok!==animToken)return res();
+  const f=dur?Math.min(1,(now-t0)/dur):1;frame(f);f<1?requestAnimationFrame(step):res()};requestAnimationFrame(step)});
+const copyOf=(cv,x=0,y=0,w=cv.width,h=cv.height)=>{const c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,h);c.getContext('2d').drawImage(cv,-x,-y);return c};
 async function animate(){
   if(!current)return;
-  const tok=++animToken,o=current.o;
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tok=++animToken,o=current.o,still=reduced();
   $('anim').disabled=true;
-  const jobs=[];
-  current.versions.forEach((ver,vi)=>ver.forEach((w,ci)=>{const cv=current.cells[vi][ci];if(cv&&w){cv.getContext('2d').clearRect(0,0,cv.width,cv.height);jobs.push({cv,w})}}));
-  // group by character index so all versions write the same character together
-  const order=[...new Set(current.versions[0].map((_,ci)=>ci))];
-  for(const ci of order){
-    const js=current.versions.map((ver,vi)=>({cv:current.cells[vi][ci],w:ver[ci]})).filter(j=>j.cv&&j.w);
+  current.versions.forEach((ver,vi)=>ver.forEach((g,ci)=>{const cv=current.cells[vi][ci];if(cv&&g)cv.getContext('2d').clearRect(0,0,cv.width,cv.height)}));
+  // all versions write the same character together
+  for(let ci=0;ci<current.chars.length&&tok===animToken;ci++){
+    const js=current.versions.map((ver,vi)=>({cv:current.cells[vi][ci],g:ver[ci]})).filter(j=>j.cv&&j.g);
     if(!js.length)continue;
-    const maxS=Math.max(...js.map(j=>j.w.st.length));
-    for(let si=0;si<maxS;si++){
-      const base=js.map(j=>{const c=document.createElement('canvas');c.width=j.cv.width;c.height=j.cv.height;c.getContext('2d').drawImage(j.cv,0,0);return c});
-      const dur=reduce?0:Math.max(160,Math.min(700,(js[0].w.st[si]?.len||40)*(9-o.speed*5)));
-      const t0=performance.now();
-      await new Promise(res=>{
-        const step=now=>{
-          if(tok!==animToken)return res();
-          const f=dur?Math.min(1,(now-t0)/dur):1;
-          js.forEach((j,k)=>{
-            const s=j.w.st[si];if(!s)return;
-            const ctx=j.cv.getContext('2d');ctx.clearRect(0,0,j.cv.width,j.cv.height);ctx.drawImage(base[k],0,0);
-            const {sc,ox,oy}=geom(j.cv);
-            drawStroke(ctx,s,Math.ceil(s.pts.length*(f*f*(3-2*f))),sc,ox,oy,o);
-            if(f===1){const l=j.w.ln.find(l=>l.a===s.pts.at(-1));if(l)drawLink(ctx,l,sc,ox,oy,o)}
-          });
-          f<1?requestAnimationFrame(step):res();
-        };
-        requestAnimationFrame(step);
-      });
-      if(tok!==animToken)break;
-      await new Promise(r=>setTimeout(r,reduce?0:60+90*(1-o.speed)));
+    const most=Math.max(...js.map(j=>j.g.strokes.length));
+    for(let si=0;si<most&&tok===animToken;si++){
+      const base=js.map(j=>copyOf(j.cv));
+      await play(still?0:Math.max(160,Math.min(700,(js[0].g.strokes[si]?.len||40)*(9-o.speed*5))),tok,f=>js.forEach((j,k)=>{
+        const s=j.g.strokes[si];if(!s)return;
+        const ctx=j.cv.getContext('2d'),{sc,ox,oy}=geom(j.cv,j.g);ctx.clearRect(0,0,j.cv.width,j.cv.height);ctx.drawImage(base[k],0,0);
+        drawStroke(ctx,s,Math.ceil(s.pts.length*ease(f)),sc,ox,oy,j.g.options);
+      }));
+      await new Promise(r=>setTimeout(r,still?0:60+90*(1-o.speed)));
     }
-    if(tok!==animToken)break;
   }
   $('anim').disabled=false;
 }
 
-
 /* ---------- whole sheet (章法) ---------- */
-let sheetCur=null;
-const inkLen=st=>st.reduce((t,p)=>{let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return t+L},0);
-function wbox(w){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,sx=0,sy=0,sw=0;
-  for(const s of w.st)for(const p of s.pts){x0=Math.min(x0,p.x-p.w/2);y0=Math.min(y0,p.y-p.w/2);x1=Math.max(x1,p.x+p.w/2);y1=Math.max(y1,p.y+p.w/2);sx+=p.x*p.w;sy+=p.y*p.w;sw+=p.w}
-  return{x0,y0,x1,y1,cx:sx/sw,cy:sy/sw}}
+let sheetCur=null; // {seed, piece, px}
+const SHEET_WIDTH={auto:680,scroll:440,square:620,banner:1100};
 async function renderSheet(fresh){
   animToken++;
-  const raw=$('poem').value;
-  const text=[...raw].filter(c=>!/[\s\p{P}\p{S}]/u.test(c)).join('')||'永';
-  const sign=[...$('sign').value].filter(c=>!/[\s\p{P}\p{S}]/u.test(c)).join('');
-  const seal=[...$('seal').value].filter(c=>!/[\s\p{P}\p{S}]/u.test(c)).slice(0,4).join('');
-  let chars,signC,sealC;
-  try{[chars,signC,sealC]=await Promise.all([getChars(text),getChars(sign),getChars(seal)])}catch(e){$('status').textContent='笔画数据没有加载成功，请检查网络后再点一次“再写一遍”。';return}
+  const text=readText($('poem').value),pick=(id,n)=>readText($(id).value).slice(0,n);
+  if(!text.length)text.push({c:'永'});
+  const parts=[text,pick('sign',12),pick('seal',4),pick('lead',3)];
+  try{
+    const got=await loader.loadMany(parts.flat().map(c=>c.c).join(''));let i=0;
+    for(const p of parts)for(const c of p)c.strokes=got[i++];
+  }catch(e){$('status').textContent=FAILED;return}
   const h=habits();describe(h);
-  const o=opts();
   if(fresh||!sheetCur)sheetCur={seed:newSeed()};
-  const r=rng(sheetCur.seed^state.hand);
-  const vary=val('vary'),sway=val('sway'),space=val('space');
-  // ink weight of each character: more strokes -> larger and lighter
-  const lens=chars.map(c=>c.strokes?inkLen(c.strokes):0).filter(Boolean).sort((a,b)=>a-b);
-  const med=lens.length?lens[lens.length>>1]:1;
-  let accent=0,load=1,sinceDip=0,prevSize=1,prevTilt=0;
-  const items=chars.map((c,i)=>{
-    const L=c.strokes?inkLen(c.strokes):med;
-    const z=Math.max(-1,Math.min(1,(L-med)/med));
-    // rhythm: now and then one character heavier, one lighter
-    let acc=0;if(--accent<=0&&r()<0.5){acc=r()<0.5?1:-1;accent=3+Math.floor(r()*3)}
-    // neighbours do not match: a big character is followed by a smaller one and the other way round
-    let size=1+vary*(0.26*z+0.06*acc)+gauss(r)*0.04*vary;
-    size-=vary*0.45*(prevSize-1);prevSize=size;
-    // dipping the brush: fresh ink is dark and full, then it thins and dries until the next dip.
-    // A writer dips before a dense character rather than starving it.
-    if(i>0&&(load<0.38||(z>0.3&&load<0.6)||(sinceDip>=3&&r()<0.3))){load=1;sinceDip=0}
-    const fresh=load;load-=L/med*(0.11+o.speed*0.08)*(0.8+r()*0.4);sinceDip++;
-    // lean alternates from one character to the next, so the column keeps its balance (欹正相生)
-    const tilt=-0.6*prevTilt+gauss(r)*1.4*(o.form??0.5);prevTilt=tilt;
-    const co=Object.assign({},o,{tilt,
-      // dense characters are written a little finer, but not so fine that they look faded
-      press:Math.max(o.press*0.6,Math.min(1,o.press-vary*0.16*Math.max(0,z)+vary*0.15*acc+(fresh-0.65)*0.3)),
-      speed:Math.min(1,o.speed+(1-fresh)*0.35),baseSpeed:o.speed,
-      // dry ink shows as broken, flying-white strokes, not as grey: the tone stays nearly black
-      alpha:0.98-(1-fresh)*0.14});
-    const st=c.strokes?writeChar(c.strokes,h,r,co):null,w=st?{st,ln:links(st,r,co)}:null;
-    // gap after this character: varies, and some pairs sit close like one breath
-    const gapF=r()<0.25?0.35:0.6+r()*0.8;
-    return{c:c.c,w,o:co,size,b:w?wbox(w):null,gapF,dip:sinceDip===1};
-  });
-  // canvas
-  const cv=$('sheet'),W=Math.min(720,$('sheetwrap').clientWidth||$('sheets').clientWidth||360);
-  const right=W*0.07,signW=sign||seal?W*0.13:0,left=W*0.06+signW,aw=W-right-left,n=items.length;
-  const heightOf=(it,u)=>it.b?(it.b.y1-it.b.y0)*u*0.86*it.size/256:u*0.6;
-  const gapOf=(it,u)=>u*(0.04+space*0.22)*it.gapF;
-  // columns flow down by the real height of each character, so rows do not line up like a grid
-  const flow=(u,ah)=>{const cols=[[]];let y=0;for(const it of items){const hh=heightOf(it,u);if(y>0&&y+hh>ah){cols.push([]);y=0}cols.at(-1).push(it);y+=hh+gapOf(it,u)}return cols};
-  let best=null;
-  for(let c=1;c<=n;c++){
-    const u=aw/c*0.98,T=items.reduce((t,it)=>t+heightOf(it,u)+gapOf(it,u),0);
-    let ah=T/c*1.02;for(let t=0;t<40&&flow(u,ah).length>c;t++)ah*=1.03;
-    const H=ah/0.855,sc=Math.abs(H/W-1.45)+(u>W*0.45?1:0)+(H>W*2.3?1:0);
-    if(!best||sc<best.sc)best={sc,c,u,ah};
-  }
-  // columns sit a little closer than the characters are wide; each character then moves
-  // sideways just enough to clear the column on its right, so they interlock
-  const cols=best.c,u=best.u,colW=aw/cols*(1-vary*0.16);
-  const columns=flow(u,best.ah);
-  const H=Math.round(best.ah/0.855);
-  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.height=H+'px';
-  const ctx=cv.getContext('2d');const px=cv.width/W;
-  const top=H*0.085;
-  sheetCur.items=items;sheetCur.o=o;sheetCur.ctx=ctx;sheetCur.links=[];
-  const bandH=Math.max(2,u/14),edges=[];       // per column: band -> leftmost ink x
-  const profile=(it,sc,y)=>{const m=new Map();for(const s of it.w.st)for(const p of s.pts){
-    const Y=p.y*sc+(y-it.b.y0*sc),X=(p.x-it.b.cx)*sc,hw=p.w/2*sc;
-    for(let b=Math.floor((Y-hw)/bandH);b<=Math.floor((Y+hw)/bandH);b++){const e=m.get(b);if(e){e[0]=Math.min(e[0],X-hw);e[1]=Math.max(e[1],X+hw)}else m.set(b,[X-hw,X+hw])}}
-    return m};
-  const colEnd=[],colAxis=[];let maxR=-1e9;
-  columns.forEach((col,j)=>{
-    const ph=r()*6.28,fr=0.7+r()*0.6,axis0=W-right-(j+0.5)*colW-(aw/cols-colW)*0.5;
-    const myEdge=new Map(),nbr=edges[j-1];edges[j]=myEdge;let carry=0;
-    // a column may start a little lower or higher than its neighbour
-    let y=top+(j?gauss(r)*u*0.06*vary:0),prev=null;
-    col.forEach(it=>{
-      const sc=u*0.86*it.size/256,hh=heightOf(it,u);
-      let ax=axis0+Math.sin(ph+(y-top)/best.ah*fr*6.28)*sway*u*0.09+gauss(r)*sway*u*0.015-carry;
-      if(it.w){
-        const pr=profile(it,sc,y);
-        if(nbr){
-          // how far this character's right side reaches into the right-hand column, height by height
-          // positive: it must move left to clear; negative: there is room to lean into the gap
-          let need=-Infinity;const clear=u*0.06;
-          for(const[b,[,xr]]of pr)for(const bb of[b-1,b,b+1]){const L=nbr.get(bb);if(L!==undefined)need=Math.max(need,ax+xr+clear-L)}
-          if(need>0){const sh=Math.min(need,u*0.5);ax-=sh;carry=carry*0.5+sh*0.45}   // the column drifts a little instead of jumping back
-          else{if(need>-Infinity)ax-=Math.max(need,-u*0.2)*0.7*vary;carry*=0.5}
-        }
-        for(const[b,[xl,xr]]of pr){const v=ax+xl,e=myEdge.get(b);myEdge.set(b,e===undefined?v:Math.min(e,v));maxR=Math.max(maxR,ax+xr)}
-        it.sc=sc*px;it.ox=(ax-it.b.cx*sc)*px;it.oy=(y-it.b.y0*sc)*px;
-        const m=u*0.12;it.region=[(ax-u*0.75-m)*px,(y-m)*px,(u*1.5+2*m)*px,(hh+2*m)*px];
-        // thread between characters when writing fast
-        // only when the last stroke ends low in the character and the next character starts
-        // high and nearly straight below it, as a real brush would carry on
-        if(prev&&prev.w&&!it.dip&&o.speed>0.45&&r()<o.speed*1.1-0.35){
-          const pl=prev.w.st.at(-1).pts,nf=it.w.st[0].pts,a=pl.at(-1),b=nf[0];
-          const endLow=(a.y-prev.b.y0)/(prev.b.y1-prev.b.y0)>0.6,startHigh=(b.y-it.b.y0)/(it.b.y1-it.b.y0)<0.35;
-          const A={x:a.x*prev.sc+prev.ox,y:a.y*prev.sc+prev.oy},B={x:b.x*it.sc+it.ox,y:b.y*it.sc+it.oy};
-          if(endLow&&startHigh&&Math.abs(B.x-A.x)<u*0.3*px){
-            const l=makeLink(A,dirOf(pl,true),B,dirOf(nf,false),u*0.7*px,r);
-            if(l){l.lw=Math.max(1,u*0.016*px);sheetCur.links.push({after:it,l})}
-          }
-        }
-      }else{it.miss={x:ax*px,y:(y+hh/2)*px,s:hh*0.9*px}}
-      y+=hh+gapOf(it,u);prev=it;
-    });
-    colEnd[j]=y-(col.length?gapOf(col.at(-1),u):0);colAxis[j]=axis0;
-  });
-  // signature (落款) and seal, placed by where the text ends:
-  // under the last column when that column is short, otherwise in a column of its own beside it,
-  // starting lower than the text and ending above its bottom
-  const last=columns.length-1,lastEnd=colEnd[last],textBottom=Math.max(...colEnd);
-  const so=Object.assign({},o,{press:o.press*0.6,mess:Math.min(1,o.mess+0.15),speed:Math.min(1,o.speed+0.15),alpha:0.92});
-  const sig=signC.filter(c=>!c.space).map(c=>{const st=c.strokes?writeChar(c.strokes,h,r,so):null,w=st?{st,ln:[]}:null;return{c:c.c,w,o:so,b:w?wbox(w):null}});
-  const sealN=seal?sealC.length:0,colsS=sealN>2?2:1,rowsS=Math.ceil(sealN/colsS)||1;
-  const sealDims=su=>{const sz=su*1.05;return[sz*(colsS===1?0.62:1),sz*(rowsS===1&&colsS===1?0.62:1)]};
-  const sh_=(it,su)=>it.b?(it.b.y1-it.b.y0)*su*0.9/256:su*0.6;
-  const total=su=>sig.reduce((t,it)=>t+sh_(it,su)+su*0.12,0)+(seal?su*0.45+sealDims(su)[1]:0);
-  let su=u*0.42,sy,axisX,nbrE,mode;
-  if(lastEnd<top+best.ah*0.55&&total(su)<=textBottom-(lastEnd+u*0.55)){
-    mode='under';sy=lastEnd+u*0.55;axisX=colAxis[last]-u*0.08;nbrE=edges[last-1];
-  }else{
-    mode='beside';sy=top+u*(0.3+0.3*r());
-    while(total(su)>textBottom-sy&&su>u*0.2)su*=0.93;
-    axisX=colAxis[last]-colW*0.62;nbrE=edges[last];
-  }
-  let carry=0,minL=1e9,sAx=axisX;
-  sheetCur.sign=sig.map(it=>{
-    const sc=su*0.9/256,hh=sh_(it,su);
-    let ax=axisX-carry;
-    if(it.w){
-      const pr=profile(it,sc,sy);
-      if(nbrE){let need=-Infinity;for(const[b,[,xr]]of pr)for(const bb of[b-1,b,b+1]){const L=nbrE.get(bb);if(L!==undefined)need=Math.max(need,ax+xr+su*0.35-L)}
-        if(need>0){ax-=need;carry=carry*0.5+need*0.5}else{if(need>-Infinity)ax-=Math.max(need,-u*0.12)*0.5;carry*=0.5}}
-      let xl=Infinity;for(const[,[a]]of pr)xl=Math.min(xl,a);
-      if(ax+xl<W*0.035)ax=W*0.035-xl;minL=Math.min(minL,ax+xl);
-      it.sc=sc*px;it.ox=(ax-it.b.cx*sc)*px;it.oy=(sy-it.b.y0*sc)*px;it.region=[(ax-su)*px,(sy-su*0.2)*px,su*2*px,(hh+su*0.4)*px];
-    }else it.miss={x:ax*px,y:(sy+hh/2)*px,s:hh*px};
-    sAx=ax;sy+=hh+su*0.12;return it;
-  });
-  sheetCur.seal=null;
-  if(seal){
-    const[sw,shh]=sealDims(su);const x=Math.max(W*0.035,sAx-sw/2);minL=Math.min(minL,x);
-    sheetCur.seal={x:x*px,y:(sy+su*0.33)*px,w:sw*px,h:shh*px,chars:sealC,colsS,rowsS,r:rng(sheetCur.seed^0x5ea1)};
-  }
-  // centre the whole piece so the side margins match
-  for(const e of edges)for(const v of e.values())minL=Math.min(minL,v);
-  const dx=Math.max(-W,Math.min(W,((W-maxR)-minL)/2))*px;
-  if(Math.abs(dx)>0.5){
-    const mv=it=>{if(it.w){it.ox+=dx;it.region[0]+=dx}else if(it.miss)it.miss.x+=dx};
-    items.forEach(mv);sheetCur.sign.forEach(mv);
-    for(const L of sheetCur.links)for(const k of['a','b','c1','c2'])L.l[k]={x:L.l[k].x+dx,y:L.l[k].y};
-    if(sheetCur.seal)sheetCur.seal.x+=dx;
-  }
-  const miss=[...chars,...signC,...sealC].filter(c=>!c.space&&!c.strokes).map(c=>c.c);
+  const wrap=$('sheetwrap');wrap.style.maxWidth=SHEET_WIDTH[state.format]+'px';
+  const W=wrap.clientWidth||Math.min(SHEET_WIDTH[state.format],$('main').clientWidth-32)||360;
+  const piece=composeSheet({chars:parts[0],sign:parts[1],seal:parts[2],lead:parts[3]},
+    {hand:h,options:opts(),seed:(sheetCur.seed^state.hand)>>>0,width:W,vary:val('vary'),sway:val('sway'),space:val('space'),format:state.format});
+  const cv=$('sheet');cv.width=Math.round(piece.W*DPR);cv.height=Math.round(piece.H*DPR);cv.style.height=piece.H+'px';
+  cv.setAttribute('aria-label','整幅书法：'+text.map(c=>c.c).join(''));
+  sheetCur.piece=piece;sheetCur.px=cv.width/piece.W;
+  const miss=parts.flat().filter(c=>!c.strokes).map(c=>c.c);
   $('status').textContent=miss.length?`数据里没有这些字：${[...new Set(miss)].join(' ')}（用灰色字占位）`:'';
-  paintSheet();
+  paintSheet(cv.getContext('2d'),piece,sheetCur.px);
   persist();
 }
-function paintSheetBg(){
-  const ctx=sheetCur.ctx,cv=ctx.canvas;ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
-  ctx.fillStyle='#fdfcf8';ctx.fillRect(0,0,cv.width,cv.height);
-}
-function drawItem(it,upto=Infinity){
-  const ctx=sheetCur.ctx;
-  if(it.miss){ctx.fillStyle='#b9b1a3';ctx.font=`${it.miss.s}px "Noto Serif SC",serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(it.c,it.miss.x,it.miss.y);return}
-  it.w.st.forEach((s,i)=>{if(i<upto)drawStroke(ctx,s,s.pts.length,it.sc,it.ox,it.oy,it.o,it.region)});
-  it.w.ln.forEach(l=>{const i=it.w.st.findIndex(s=>s.pts.at(-1)===l.a);if(i+1<upto)drawLink(ctx,l,it.sc,it.ox,it.oy,it.o)});
-}
-function drawSeal(){
-  const S=sheetCur.seal;if(!S)return;
-  const ctx=sheetCur.ctx,r=S.r;
-  const c=document.createElement('canvas');c.width=Math.ceil(S.w);c.height=Math.ceil(S.h);const x=c.getContext('2d');
-  x.fillStyle='#c8321f';x.beginPath();x.roundRect?x.roundRect(0,0,c.width,c.height,c.width*0.06):x.rect(0,0,c.width,c.height);x.fill();
-  // worn edges
-  x.globalCompositeOperation='destination-out';
-  for(let i=0;i<40;i++){x.beginPath();const e=r()*4|0,t=r();const px_=e<2?t*c.width:(e===2?0:c.width),py=e>=2?t*c.height:(e===0?0:c.height);x.arc(px_,py,r()*c.width*0.03,0,6.28);x.fill()}
-  // characters cut out in white: right column first, top to bottom
-  const cw=c.width/S.colsS,ch=c.height/S.rowsS,so={tool:'pen',color:'#000',alpha:1,mess:0.1,slant:0.5,press:1,speed:0,lr:0,tb:0,gap:0,stag:0};
-  const hz={rise:0,narrow:1,tight:1,lenBias:1,curl:0.2,weight:2.6,hookLong:0.5,lrB:0,tbB:0,gapB:0,stagB:0};
-  S.chars.forEach((ch_,i)=>{
-    const col=S.colsS-1-Math.floor(i/S.rowsS),row=i%S.rowsS;
-    if(!ch_.strokes)return;
-    const w=writeChar(ch_.strokes,hz,r,so);const sc=Math.min(cw,ch)*0.95/256;
-    const ox=col*cw+cw/2-128*sc,oy=row*ch+ch/2-128*sc;
-    w.forEach(s=>drawStroke(x,s,s.pts.length,sc,ox,oy,so));
-  });
-  x.globalCompositeOperation='source-over';
-  ctx.globalAlpha=0.92;ctx.drawImage(c,S.x,S.y);ctx.globalAlpha=1;
-}
-function paintSheet(){
-  paintSheetBg();
-  for(const it of sheetCur.items){drawItem(it);for(const L of sheetCur.links)if(L.after===it)drawLink(sheetCur.ctx,L.l,1,0,0,it.o)}
-  sheetCur.sign.forEach(it=>drawItem(it));
-  drawSeal();
-}
 async function animateSheet(){
-  if(!sheetCur)return;
-  const tok=++animToken,ctx=sheetCur.ctx,o=sheetCur.o;
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  $('anim').disabled=true;paintSheetBg();
-  const all=[...sheetCur.items,...sheetCur.sign];
-  for(const it of all){
+  if(!sheetCur?.piece)return;
+  const tok=++animToken,{piece,px}=sheetCur,cv=$('sheet'),ctx=cv.getContext('2d'),speed=val('speed'),still=reduced();
+  $('anim').disabled=true;
+  paintPaper(ctx,cv.width,cv.height,piece.seed,px);
+  const pause=ms=>new Promise(r=>setTimeout(r,still?0:ms));
+  const seals=[...piece.seals];
+  for(const it of[...piece.items,...piece.sign]){
     if(tok!==animToken)break;
-    const L=sheetCur.links.find(L=>L.after===it);
-    if(L&&!reduce){for(let f=0.1;f<=1.001;f+=0.15){drawLink(ctx,L.l,1,0,0,it.o,f);await new Promise(r=>requestAnimationFrame(r))}}
-    if(!it.w){drawItem(it);continue}
-    const [rx,ry,rw,rh]=it.region.map(Math.round);
-    for(const s of it.w.st){
-      const snap=document.createElement('canvas');snap.width=Math.max(1,rw);snap.height=Math.max(1,rh);snap.getContext('2d').drawImage(ctx.canvas,rx,ry,rw,rh,0,0,rw,rh);
-      const dur=reduce?0:Math.max(70,Math.min(260,s.len*(3.5-o.speed*2)));const t0=performance.now();
-      await new Promise(res=>{const step=now=>{
-        if(tok!==animToken)return res();
-        const f=dur?Math.min(1,(now-t0)/dur):1;
-        ctx.clearRect(rx,ry,rw,rh);ctx.drawImage(snap,0,0,rw,rh,rx,ry,rw,rh);
-        drawStroke(ctx,s,Math.ceil(s.pts.length*(f*f*(3-2*f))),it.sc,it.ox,it.oy,it.o,it.region);
-        f<1?requestAnimationFrame(step):res()};requestAnimationFrame(step)});
-      const l=it.w.ln.find(l=>l.a===s.pts.at(-1));if(l)drawLink(ctx,l,it.sc,it.ox,it.oy,it.o);
-      if(!reduce)await new Promise(r=>setTimeout(r,20+30*(1-o.speed)));
+    const l=piece.links.find(l=>l.after===it);
+    if(l)await play(still?0:120,tok,f=>paintThread(ctx,l,px,f));
+    if(!it.g){paintItem(ctx,it,px);continue}
+    const b=it.g.box,m=it.sc*18,x=Math.max(0,Math.floor((b.x0*it.sc+it.ox-m)*px)),y=Math.max(0,Math.floor((b.y0*it.sc+it.oy-m)*px)),w=Math.ceil((b.w*it.sc+2*m)*px),hh=Math.ceil((b.h*it.sc+2*m)*px);
+    for(let i=0;i<it.g.strokes.length&&tok===animToken;i++){
+      const s=it.g.strokes[i],base=copyOf(cv,x,y,Math.min(w,cv.width-x),Math.min(hh,cv.height-y));
+      await play(still?0:Math.max(70,Math.min(280,s.len*(3.5-speed*2))),tok,f=>{ctx.drawImage(base,x,y);drawStroke(ctx,s,Math.ceil(s.pts.length*ease(f)),it.sc*px,it.ox*px,it.oy*px,it.o)});
+      await pause(20+30*(1-speed));
     }
   }
-  if(tok===animToken)drawSeal();
+  for(const s of seals){if(tok!==animToken)break;await pause(260);if(tok===animToken)paintSeal(ctx,s,px)}
   $('anim').disabled=false;
 }
 
@@ -571,7 +388,7 @@ function composite(){
 }
 $('save').addEventListener('click',async()=>{
   const sheetMode=state.mode==='sheet';
-  if(sheetMode?!sheetCur:!current)return;
+  if(sheetMode?!sheetCur?.piece:!current)return;
   const c=sheetMode?$('sheet'):composite();
   const name=sheetMode?`${[...$('poem').value].filter(c=>/\p{L}/u.test(c)).slice(0,8).join('')}-整幅.png`:`${current.text.slice(0,8)}-手写.png`;
   if(dl){
@@ -607,14 +424,20 @@ if('IntersectionObserver' in window){
 }
 function showJump(){if(resultSeen||!matchMedia('(max-width:700px)').matches)return;$('jump').classList.add('on');clearTimeout(jumpTm);jumpTm=setTimeout(()=>$('jump').classList.remove('on'),6000)}
 $('jump').addEventListener('click',()=>{$('jump').classList.remove('on');resultEl().scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
-for(const id of['sign','seal'])$(id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>go(false),300)});
+for(const id of['sign','seal','lead'])$(id).addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>go(false),300)});
 $('n').addEventListener('change',()=>render(true));
 $('anim').addEventListener('click',()=>state.mode==='sheet'?animateSheet():animate());
 $('newhand').addEventListener('click',()=>{state.hand=newSeed();go(true)});
+function press(box,key,v){for(const b of $(box).children)b.setAttribute('aria-pressed',b.dataset[key]===v)}
+function setStyle(v){state.style=v;press('styles','style',v)}
+function setFormat(v){state.format=v;press('formats','format',v)}
+$('styles').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setStyle(b.dataset.style);go(false);showJump()}});
+$('formats').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setFormat(b.dataset.format);renderSheet(false)}});
+setStyle(state.style);setFormat(state.format);
 function setMode(m){
   state.mode=m;const sh=m==='sheet';
   $('mSingle').setAttribute('aria-pressed',!sh);$('mSheet').setAttribute('aria-pressed',sh);
-  $('txt').hidden=sh;$('poem').hidden=!sh;$('signrow').hidden=!sh;$('sheets').hidden=sh;$('sheetwrap').hidden=!sh;$('nlab').hidden=sh;$('zf').hidden=!sh;
+  $('txt').hidden=sh;$('poem').hidden=!sh;$('signrow').hidden=!sh;$('sheets').hidden=sh;$('sheetwrap').hidden=!sh;$('nlab').hidden=sh;$('zf').hidden=!sh;$('formats').hidden=!sh;
   $('status').textContent='';
 }
 $('mSingle').addEventListener('click',()=>{setMode('single');render(true)});

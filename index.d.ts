@@ -4,17 +4,26 @@
 /** One stroke from the data: its centre line as [x, y] points, with the Kaiti width at 13 places. */
 export type DataStroke = Array<[number, number]> & { fw?: number[] };
 
-/** A writer's habits. makeHand(seed) gives the same hand for the same seed. */
+/** 书风: 俊逸 瘦劲 雄厚 险峻 方峻 跌宕 朴茂. */
+export type StyleId = 'junyi' | 'shoujin' | 'xionghou' | 'xianjun' | 'fangzhuo' | 'diedang' | 'pumao';
+
+/**
+ * A writer: a style and stable habits. makeHand(seed) gives the same hand for the same seed.
+ * Every number can be changed; the main ones are listed in public/lib/style.js.
+ */
 export interface Hand {
-  rise: number; narrow: number; tight: number; lenBias: number; curl: number; weight: number;
-  hookLong: number; lrB: number; tbB: number; gapB: number; stagB: number; nib: number; id: string;
+  style: StyleId; name: string; note: string; id: string;
+  weight: number; heng: number; aspect: number; rise: number; core: number; reach: number; link: number;
+  [key: string]: unknown;
 }
 
 export interface WriteOptions {
   /** Which writing of the character. Same seed and hand give the same result. Default 1. */
   seed?: number;
-  /** The writer: a number for makeHand, or a hand object. Default 1. */
-  hand?: number | Hand;
+  /** The writer: a number for makeHand, or a (partial) hand object. Default 1. */
+  hand?: number | Partial<Hand>;
+  /** Fixes the style when hand is a number. */
+  style?: StyleId;
   tool?: 'brush' | 'pen';
   /** 0..1, how much small irregularity (潦草度). */
   mess?: number;
@@ -22,9 +31,9 @@ export interface WriteOptions {
   slant?: number;
   /** 0..1, brush pressure (笔压). */
   press?: number;
-  /** 0..1, faster is thinner and drier, with more threads between strokes (速度). */
+  /** 0..1, faster is thinner and drier, and strokes run on into each other more often (速度). */
   speed?: number;
-  /** 0 centred tip, round strokes .. 1 side of the brush, flat strokes (笔锋). */
+  /** 0 centred tip, round strokes .. 1 side of the brush, square strokes; 0.4 leaves it to the hand (笔锋). */
   side?: number;
   /** 0 regular Kaiti .. 1 strong main stroke and tight centre (结字变化). */
   form?: number;
@@ -32,10 +41,8 @@ export interface WriteOptions {
   lr?: number; tb?: number; gap?: number; stag?: number;
   /** Extra lean of the whole character, degrees. */
   tilt?: number;
-  /** Brush angle in degrees; by default -20 plus the hand's own habit. */
-  nib?: number;
-  /** Speed before any ink-dip boost; threads inside a character appear only when this is high. */
-  baseSpeed?: number;
+  /** How much ink the brush still holds: 1 freshly dipped .. 0 nearly dry. Default 1. */
+  ink?: number;
   [key: string]: unknown;
 }
 
@@ -46,8 +53,8 @@ export interface WrittenStroke { pts: WrittenPoint[]; [key: string]: unknown }
 
 /** A written character: plain data, safe to keep, compare or send to a worker. */
 export interface Glyph {
+  /** Threads and flicks towards the next stroke are part of the stroke they leave from. */
   strokes: WrittenStroke[];
-  links: unknown[];
   options: Required<Pick<WriteOptions, 'tool'>> & WriteOptions;
   /** Ink bounds and ink-weighted centre, in the 256 box. */
   box: InkBox;
@@ -82,7 +89,9 @@ export function parseStrokes(entry: unknown): DataStroke[] | null;
 export function chunkOf(ch: string): number;
 
 export const DEFAULTS: Readonly<WriteOptions>;
-export function makeHand(seed: number): Hand;
+/** Names and settings of the styles. */
+export const STYLES: Record<StyleId, { name: string; note: string; [key: string]: unknown }>;
+export function makeHand(seed: number, style?: StyleId): Hand;
 export function write(strokes: DataStroke[], opts?: WriteOptions): Glyph;
 export function measure(glyph: Pick<Glyph, 'strokes'>): InkBox;
 export function draw(ctx: Ctx2D, glyph: Glyph, opts?: DrawOptions): void;
