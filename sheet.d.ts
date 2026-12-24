@@ -5,11 +5,13 @@ export type FormatId = 'auto' | 'scroll' | 'square' | 'banner';
 /** 幅式: 自然 条幅 斗方 横披; ratio is height divided by width. */
 export const FORMATS: Record<FormatId, { name: string; ratio: number }>;
 
-/** 纸墨: 宣纸墨书, 磁青泥金 (gold on indigo). */
-export type PaperId = 'xuan' | 'indigo';
+/** 纸墨: 宣纸墨书, 磁青泥金 (gold on indigo), 红笺墨书 (ink on gold-flecked red), 红笺泥金 (gold on red), 碑拓 (a stone rubbing), 硬黄写经 (ink on sutra yellow). */
+export type PaperId = 'xuan' | 'indigo' | 'red' | 'redgold' | 'stele' | 'sutra';
 export const PAPERS: Record<PaperId, { name: string; base: string; ink: number[][]; pen: string; rule: string; frame: string; seal: string; [key: string]: unknown }>;
 /** Ink colour for a paper and tool; ink is 1 for a full brush, 0 for a dry one. */
 export function inkOn(paper: PaperId, tool: 'brush' | 'pen', ink?: number): string;
+/** The chip option for a paper and tool: how worn the strokes are, above 0 only for the brush on 碑拓. */
+export function wearOn(paper: PaperId, tool: 'brush' | 'pen'): number;
 
 /** One character to write. strokes is null when the data has no such character; stop ends a phrase. */
 export interface SheetChar { c: string; strokes?: DataStroke[] | null; stop?: boolean }
@@ -43,6 +45,8 @@ export function composeSheet(
     vary?: number; sway?: number; space?: number;
   },
 ): Sheet;
+/** Paint bare paper over w by h canvas pixels; px is canvas pixels per CSS pixel. */
+export function paintPaper(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, w: number, h: number, seed?: number, px?: number, paper?: PaperId): void;
 /** Paint only the paper and its ruling, before the first stroke. */
 export function paintGround(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, sheet: Sheet, px: number): void;
 /** Paint paper, characters and seals; px is canvas pixels per CSS pixel. */

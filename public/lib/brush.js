@@ -188,6 +188,7 @@ export function inkCharacter(shape,S,o,r){
 }
 /* Ink runs out from the first stroke to the last, and faster where the brush moves fast. */
 function dryness(strokes,S,o){
+  if(o.chip){for(const s of strokes)for(const p of s.pts)p.ink=1;return}       // cut in stone
   const all=strokes.reduce((t,s)=>t+s.len,0)||1;let gone=0;
   const load=o.ink??1,thirst=clamp((S.dry*0.55+0.75*Math.pow(o.speed,1.6))*1.1,0,1.3);
   for(const s of strokes){let l=0;
@@ -217,15 +218,15 @@ function hull(q){
 }
 /* the swept outline as convex pieces, in the 256 grid; kept with the stroke once made */
 const pieces=new WeakMap();
-function sweep(st,cut){
+function sweep(st,cut,chip){
   let c=pieces.get(st);if(c)return c;
   const no=noise2(st.seed),asp=1-0.5*cut;
   const foot=p=>{
     const rr=p.w/2,N=rr>6?16:rr>2.5?12:8,e=Math.hypot(p.tx,p.ty)||1,a0=Math.atan2(p.ty,p.tx),ux=Math.cos(a0),uy=Math.sin(a0),amp=0.10+0.42*(1-p.ink)+rr*0.008,o=[];
-    const jag=(x,y)=>[x+no(x*0.13,y*0.13)*amp+no(x*0.5,y*0.5)*amp*0.35,y+no(x*0.13+50,y*0.13)*amp+no(x*0.5+50,y*0.5)*amp*0.35];
+    const jag=(x,y)=>[x+no(x*0.13,y*0.13)*amp+no(x*0.5,y*0.5)*amp*0.35,y+no(x*0.13+50,y*0.13)*amp+no(x*0.5+50,y*0.5)*amp*0.35],worn=q=>{const k=chip*Math.min(1,0.35+rr*0.11),x=q[0],y=q[1];return[x+k*(no(x*0.21+80,y*0.21)*0.85+no(x*0.7+90,y*0.7)*0.65),y+k*(no(x*0.21+20,y*0.21)*0.85+no(x*0.7+30,y*0.7)*0.65)]};
     for(let i=0;i<N;i++){const a=i/N*6.28318,u=Math.cos(a)*rr,v=Math.sin(a)*rr*asp;o.push(jag(p.x+ux*u-uy*v,p.y+uy*u+ux*v))}
     if(e>1.02)o.push(jag(p.x+ux*rr*e,p.y+uy*rr*e));
-    return o};
+    return chip?o.map(worn):o};
   const F=st.pts.map(foot);c=F.map((f,i)=>i?hull([...F[i-1],...f]):hull([...f]));
   pieces.set(st,c);return c;
 }
@@ -246,10 +247,19 @@ function streaks(st,upto){
   }
   return out;
 }
+/* 剥蚀: bits broken out of a carved stroke, mostly along its edges */
+function pits(st,upto){
+  const P=st.pts,r=rng(st.seed^0x3d),out=[],n=Math.round(st.len*0.20);
+  for(let k=0;k<n;k++){
+    const i=Math.floor(r()*P.length),p=P[i],a=P[Math.max(0,i-2)],c=P[Math.min(P.length-1,i+2)],d=unit(c.x-a.x,c.y-a.y),u=(r()<0.5?-1:1)*(1-0.75*Math.pow(r(),1.6))*p.w*0.5,s=(0.22+1.9*Math.pow(r(),3.4))*Math.min(1,p.w/13),t=r()*6.28,m=5,q=[];
+    for(let j=0;j<m;j++){const b=t+j/m*6.28,l=s*(0.5+0.8*r());q.push([p.x-d[1]*u+Math.cos(b)*l,p.y+d[0]*u+Math.sin(b)*l])}
+    if(i<upto)out.push(q)}
+  return out;
+}
 /** Paint one stroke (its first `upto` points) with the 256 grid scaled by sc and moved to ox, oy. */
 export function drawStroke(ctx,st,upto,sc,ox,oy,opt){
-  const n=Math.min(st.pts.length,Math.max(1,upto)),color=opt.color||(opt.tool==='pen'?PENINK:INK),polys=sweep(st,opt.cut||0);
-  let dry=false;for(let i=0;i<n;i++)if(st.pts[i].ink<0.67){dry=true;break}
+  const n=Math.min(st.pts.length,Math.max(1,upto)),color=opt.color||(opt.tool==='pen'?PENINK:INK),chip=opt.chip||0,polys=sweep(st,opt.cut||0,chip);
+  let dry=chip>0;for(let i=0;i<n;i++)if(st.pts[i].ink<0.67){dry=true;break}
   let g=ctx,dx=ox,dy=oy,box=null;
   if(dry&&opt.tool!=='pen'){
     const b=bounds(st.pts.map(p=>[p.x,p.y])),m=st.R*3+4,x0=Math.floor((b.x0-m)*sc+ox),y0=Math.floor((b.y0-m)*sc+oy),w=Math.ceil((b.w+2*m)*sc)+2,h=Math.ceil((b.h+2*m)*sc)+2;
@@ -263,7 +273,8 @@ export function drawStroke(ctx,st,upto,sc,ox,oy,opt){
   g.fill();
   if(!box)return;
   g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.88)';g.beginPath();
-  for(const s of streaks(st,n)){const m=s.length-1;
+  if(chip)for(const q of pits(st,n)){q.forEach((v,j)=>j?g.lineTo(v[0]*sc+dx,v[1]*sc+dy):g.moveTo(v[0]*sc+dx,v[1]*sc+dy));g.closePath()}
+  else for(const s of streaks(st,n)){const m=s.length-1;
     for(let i=0;i<=m;i++){const k=Math.min(1,i/2,(m-i)/2),q=s[i],x=(q[0]+q[2]*k)*sc+dx,y=(q[1]+q[3]*k)*sc+dy;i?g.lineTo(x,y):g.moveTo(x,y)}
     for(let i=m;i>=0;i--){const k=Math.min(1,i/2,(m-i)/2),q=s[i];g.lineTo((q[0]-q[2]*k)*sc+dx,(q[1]-q[3]*k)*sc+dy)}
     g.closePath()}

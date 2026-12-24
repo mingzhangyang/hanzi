@@ -25,6 +25,8 @@ export interface WriteOptions {
   /** Fixes the style when hand is a number. */
   style?: StyleId;
   tool?: 'brush' | 'pen';
+  /** 0..1: strokes look carved and weathered, as in a stone rubbing (剥蚀), and never run dry. Default 0. */
+  chip?: number;
   /** 0..1, how much small irregularity (潦草度). */
   mess?: number;
   /** 0..1, 0.5 is upright (倾斜). */

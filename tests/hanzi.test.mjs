@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createLoader, write, measure, makeHand, chunkOf, STYLES } from '../public/lib/hanzi.js';
 import { readCharacter } from '../public/lib/structure.js';
-import { composeSheet, readText, FORMATS, PAPERS } from '../public/lib/sheet.js';
+import { composeSheet, readText, FORMATS, PAPERS, wearOn } from '../public/lib/sheet.js';
 
 const dataDir = new URL('../public/data/', import.meta.url);
 const loader = createLoader({
@@ -185,11 +185,25 @@ test('ruled paper: every character keeps to its lane, inside the border, in ever
   }
 });
 
-test('gold on indigo, ink on 宣纸, with the brush and with the pen', async () => {
-  const light = (c) => { const v = c[0] === '#' ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number); return (v[0] * 3 + v[1] * 6 + v[2]) / 10; };
+test('writing, labels and seals can be read on every paper, with the brush and with the pen', async () => {
+  // contrast as WCAG measures it: 3 is the least for large letters
+  const light = (c) => { const v = (c[0] === '#' ? [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)) : c.match(/\d+/g).map(Number)).map((x) => (x /= 255) <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); return v[0] * 0.2126 + v[1] * 0.7152 + v[2] * 0.0722; };
+  const contrast = (a, b) => { const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
   for (const tool of ['brush', 'pen']) for (const paper of Object.keys(PAPERS)) {
     const s = await sheetOf(POEM, { paper, style: 'xiaokai', options: { tool, speed: 1 } });
-    for (const it of [...s.items, ...s.sign]) assert.ok(Math.abs(light(it.o.color) - light(PAPERS[paper].base)) > 90, `${it.c} hard to read: ${tool} on ${paper}, ${it.o.color}`);
+    for (const it of [...s.items, ...s.sign]) assert.ok(contrast(it.o.color, PAPERS[paper].base) >= 3, `${it.c} hard to read: ${tool} on ${paper}, ${it.o.color}`);
   }
+  // the seal must not sink into a red paper
+  for (const [k, p] of Object.entries(PAPERS)) assert.ok(contrast(p.seal, p.base) >= 2.2, `the seal is lost on ${k}`);
   assert.equal((await sheetOf(POEM, { paper: 'nonsense' })).paper, 'xuan');
+});
+
+test('碑拓: carved strokes never run dry, only the brush is worn, and the layout is that of any other paper', async () => {
+  const options = { speed: 1 }, [stone, plain] = await Promise.all(['stele', 'xuan'].map((paper) => sheetOf(POEM, { paper, style: 'diedang', options })));
+  const inks = (s) => s.items.flatMap((it) => it.g.strokes.flatMap((st) => st.pts.map((p) => p.ink)));
+  assert.ok(inks(stone).every((v) => v === 1) && inks(plain).some((v) => v < 0.7));
+  assert.deepEqual([stone.W, stone.H, stone.seals.length], [plain.W, plain.H, plain.seals.length]);
+  assert.deepEqual(stone.items.map((it) => [it.c, it.ox, it.oy, it.sc]), plain.items.map((it) => [it.c, it.ox, it.oy, it.sc]));
+  for (const it of [...stone.items, ...stone.sign]) assert.ok(it.o.chip > 0, `${it.c} is not worn`);
+  for (const k of Object.keys(PAPERS)) { assert.equal(wearOn(k, 'pen'), 0); assert.equal(wearOn(k, 'brush') > 0, k === 'stele'); }
 });
