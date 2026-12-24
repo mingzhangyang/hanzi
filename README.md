@@ -102,6 +102,20 @@ paintSheet(canvas.getContext('2d'), sheet, 2);
 
 `composeSheet` 还可以传 `paper`（`'xuan'` 宣纸墨书，`'indigo'` 磁青泥金，`'red'` 红笺墨书，`'redgold'` 红笺泥金，`'stele'` 碑拓，`'sutra'` 硬黄写经）和 `grid: true`（界格）。逐笔动画先用 `paintGround` 画纸和界格。
 
+### 只要章法，不要纸
+
+字要写进别处已经排好的版面（例如一张有背景图的卡片）时，用 `composeColumns`：分行和字号由你定，它安排大小、轻重、墨色浓枯、行气、穿插和牵丝，不画纸，也不加落款和印章。结果紧贴墨迹，宽 `w`、高 `h`。
+
+```js
+import { composeColumns, drawColumns, readText } from 'hanzi/sheet';
+
+const lines = await Promise.all('床前明月光\n疑是地上霜'.split('\n').map(chars));   // 一行诗写成一列，空行空半列
+const piece = composeColumns(lines, { hand: makeHand(5, 'junyi'), seed: 1, size: 48, height: 600 });   // 超过 height 的行自动折成几列
+drawColumns(ctx, piece, { x: 40, y: 40, color: '#243d42' });
+```
+
+`drawColumns` 和 `draw` 一样遵守画布当前的变换、阴影和透明度；`color` 也可以是函数，参数是笔上还剩多少墨（1 饱、0 枯）。
+
 运行模块测试：
 
 ```sh

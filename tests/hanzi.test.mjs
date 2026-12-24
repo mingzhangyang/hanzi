@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createLoader, write, measure, makeHand, chunkOf, STYLES } from '../public/lib/hanzi.js';
+import { createLoader, write, measure, makeHand, chunkOf, setCanvasFactory, STYLES } from '../public/lib/hanzi.js';
 import { readCharacter } from '../public/lib/structure.js';
-import { composeSheet, readText, FORMATS, PAPERS, wearOn } from '../public/lib/sheet.js';
+import { composeSheet, composeColumns, drawColumns, readText, FORMATS, PAPERS, wearOn } from '../public/lib/sheet.js';
 
 const dataDir = new URL('../public/data/', import.meta.url);
 const loader = createLoader({
@@ -206,4 +206,59 @@ test('碑拓: carved strokes never run dry, only the brush is worn, and the layo
   assert.deepEqual(stone.items.map((it) => [it.c, it.ox, it.oy, it.sc]), plain.items.map((it) => [it.c, it.ox, it.oy, it.sc]));
   for (const it of [...stone.items, ...stone.sign]) assert.ok(it.o.chip > 0, `${it.c} is not worn`);
   for (const k of Object.keys(PAPERS)) { assert.equal(wearOn(k, 'pen'), 0); assert.equal(wearOn(k, 'brush') > 0, k === 'stele'); }
+});
+
+const columnsOf = async (text, opts = {}) => {
+  const lines = await Promise.all(text.split('\n').map(async (l) => { const q = readText(l), st = await loader.loadMany(q.map((c) => c.c).join('')); return q.map((c, i) => ({ ...c, strokes: st[i] })); }));
+  return composeColumns(lines, { hand: makeHand(5, opts.style ?? 'junyi'), size: 50, ...opts });
+};
+// characters of a piece column by column, from the right
+const read = (p) => { const cols = []; p.items.forEach((it, i) => { if (!i || it.y0 < p.items[i - 1].y0) cols.push([]); cols.at(-1).push(it); }); return cols; };
+
+test('given lines stay lines, from right to left, close to their ink', async () => {
+  for (const style of Object.keys(STYLES)) {
+    const p = await columnsOf(POEM.replace(/，|。/g, '\n').trim(), { style });
+    assert.deepEqual(read(p).map((c) => c.map((it) => it.c).join('')), ['床前明月光', '疑是地上霜', '举头望明月', '低头思故乡'], style);
+    const pts = p.items.flatMap(inkOf), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${style}: ${a} ${b}`);
+    near(Math.min(...pts.map(([x, , r]) => x - r)), 0); near(Math.min(...pts.map(([, y, r]) => y - r)), 0);
+    near(Math.max(...pts.map(([x, , r]) => x + r)), p.w); near(Math.max(...pts.map(([, y, r]) => y + r)), p.h);
+  }
+});
+
+test('size sets the characters, and scales the whole piece with them', async () => {
+  const a = await columnsOf('明月松间照\n清泉石上流', { size: 100 }), b = await columnsOf('明月松间照\n清泉石上流', { size: 200 });
+  const mean = a.items.reduce((t, it) => t + it.sc * 256, 0) / a.items.length;
+  assert.ok(mean > 85 && mean < 115, `${mean}`);
+  assert.ok(Math.abs(b.w / a.w - 2) < 0.05 && Math.abs(b.h / a.h - 2) < 0.05);
+});
+
+test('a line too long for the page is folded, at a phrase when it can be', async () => {
+  const p = await columnsOf('春江潮水连海平，海上明月共潮生。\n江天一色', { height: 500 });
+  assert.deepEqual(read(p).map((c) => c.map((it) => it.c).join('')), ['春江潮水连海平', '海上明月共潮生', '江天一色']);
+  const long = await columnsOf('山高水长'.repeat(20), { height: 400 });
+  assert.equal(long.items.length, 80);
+  assert.ok(long.h < 430, `${long.h}`);
+  assert.ok(read(await columnsOf('山高', { height: 1 })).every((c) => c.length === 1));
+});
+
+test('an empty line opens a space between columns', async () => {
+  const a = await columnsOf('明月松间照\n清泉石上流'), b = await columnsOf('明月松间照\n\n清泉石上流');
+  assert.ok(b.w > a.w + 15 && b.w < a.w + 50, `${a.w} ${b.w}`);
+  assert.deepEqual({ ...await columnsOf('') }, { w: 0, h: 0, size: 50, items: [], links: [] });
+});
+
+test('columns are painted in one colour or by the ink left, and characters without data in a font', async () => {
+  const stub = () => new Proxy({ globalAlpha: 1, images: [], texts: [] }, { get: (t, k) => k === 'drawImage' ? (...a) => t.images.push(a) : k === 'fillText' ? (...a) => t.texts.push([...a, t.font, t.fillStyle]) : k === 'getTransform' ? undefined : k in t ? t[k] : () => {}, set: (t, k, v) => { t[k] = v; return true; } });
+  setCanvasFactory((width, height) => { const c = stub(); return { width, height, getContext: () => c }; });
+  let p, threads = 0;
+  for (let seed = 1; seed < 9 && !threads; seed++) { p = await columnsOf('明月A松间照\n清泉石上流', { seed, options: { speed: 1 } }); threads = p.links.length; }
+  assert.ok(threads > 0);
+  for (const l of p.links) for (const q of l.g.strokes[0].pts) assert.ok(q.x > -64 && q.x < 320 && q.y > -64 && q.y < 320);   // inside what draw() paints
+  const ctx = stub(), inks = [];
+  drawColumns(ctx, p, { x: 10, y: 20, scale: 2, color: (ink) => { inks.push(ink); return '#123456'; }, font: 'serif' });
+  assert.equal(ctx.images.length, 10 + threads);
+  assert.equal(ctx.texts.length, 1);
+  assert.equal(ctx.texts[0][0], 'A');
+  assert.match(ctx.texts[0][3], /px serif$/);
+  assert.ok(inks.every((k) => k >= 0 && k <= 1) && Math.min(...inks) < 1);
 });

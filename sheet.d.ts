@@ -20,6 +20,10 @@ export function readText(text: string): SheetChar[];
 
 export interface SheetItem {
   c: string; g: Glyph | null; size: number;
+  /** The first and last height of the character. */
+  y0: number; y1: number;
+  /** The x of its ink-weighted centre. */
+  ax?: number;
   /** Paint the 256 box scaled by sc with its corner at ox, oy (CSS pixels). */
   sc?: number; ox?: number; oy?: number;
   miss?: { x: number; y: number; s: number };
@@ -45,6 +49,35 @@ export function composeSheet(
     vary?: number; sway?: number; space?: number;
   },
 ): Sheet;
+/** A thread between two characters, painted just before the character it leads to. */
+export interface ColumnThread { after: SheetItem; g: Glyph; sc: number; ox: number; oy: number }
+/** Lines of calligraphy without paper: plain geometry, w by h around the ink, from 0,0. */
+export interface Columns { w: number; h: number; size: number; items: SheetItem[]; links: ColumnThread[] }
+/**
+ * Write given lines, each a column, from right to left, with the rhythm of a whole piece but no
+ * paper, signature or seals: for a page that is laid out elsewhere.
+ */
+export function composeColumns(
+  /** Lines of characters; an empty line leaves half a column of air. */
+  columns: SheetChar[][],
+  opts: {
+    hand: Partial<Hand>; options?: WriteOptions; seed?: number;
+    /** Side of an ordinary character, as in draw(). Default 48. */
+    size?: number;
+    /** A line longer than this is folded into several columns. Default: never. */
+    height?: number;
+    vary?: number; sway?: number; space?: number;
+  },
+): Columns;
+/** Paint the result of composeColumns. Like draw(), it honours the context's transform, shadow and alpha. */
+export function drawColumns(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, piece: Columns, opts?: {
+  /** Top-left corner, and canvas pixels to one unit of the piece. */
+  x?: number; y?: number; scale?: number;
+  /** One colour, or a colour for how much ink the brush holds: 1 full .. 0 nearly dry. */
+  color?: string | ((ink: number) => string);
+  /** CSS font family for characters the data lacks. */
+  font?: string;
+}): void;
 /** Paint bare paper over w by h canvas pixels; px is canvas pixels per CSS pixel. */
 export function paintPaper(ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, w: number, h: number, seed?: number, px?: number, paper?: PaperId): void;
 /** Paint only the paper and its ruling, before the first stroke. */
