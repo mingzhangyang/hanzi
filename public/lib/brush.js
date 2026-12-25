@@ -134,7 +134,7 @@ function trace(s,S,o,R,cue,r){
   return{pts,body,len:run,kind:segs.length>1?segs.map(g=>g.kind).join(''):segs[0].kind};
 }
 /* where the point of the brush lies at every moment */
-function swing(pts,S,R,cue){
+export function swing(pts,S,R,cue){
   let tip=cue.enter?[-cue.enter[0],-cue.enter[1]]:TIP.slice();
   for(let i=0;i<pts.length;i++){
     const p=pts[i],a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],d=unit(b.x-a.x,b.y-a.y),step=i?Math.hypot(p.x-pts[i-1].x,p.y-pts[i-1].y):0;
@@ -187,7 +187,7 @@ export function inkCharacter(shape,S,o,r){
   return out;
 }
 /* Ink runs out from the first stroke to the last, and faster where the brush moves fast. */
-function dryness(strokes,S,o){
+export function dryness(strokes,S,o){
   if(o.chip){for(const s of strokes)for(const p of s.pts)p.ink=1;return}       // cut in stone
   const all=strokes.reduce((t,s)=>t+s.len,0)||1;let gone=0;
   const load=o.ink??1,thirst=clamp((S.dry*0.55+0.75*Math.pow(o.speed,1.6))*1.1,0,1.3);

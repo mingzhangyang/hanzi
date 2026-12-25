@@ -277,3 +277,16 @@ test('columns are painted in one colour or by the ink left, and characters witho
   assert.match(ctx.texts[0][3], /px serif$/);
   assert.ok(inks.every((k) => k >= 0 && k <= 1) && Math.min(...inks) < 1);
 });
+
+test('cursive trial: every character writes, stays in its box and repeats for a seed', async () => {
+  const { writeCursive } = await import('../public/lib/cursive.js');
+  const data = JSON.parse(await readFile(new URL('cursive/trial.json', dataDir), 'utf8'));
+  const chars = Object.keys(data).filter((k) => !k.startsWith('_'));
+  assert.ok(chars.length >= 20);
+  for (const ch of chars) {
+    const g = writeCursive(data[ch], { seed: 3, hand: 5 });
+    assert.ok(g.strokes.length === data[ch].length, ch);
+    assert.ok(g.box.x0 > -40 && g.box.x1 < 296 && g.box.y0 > -40 && g.box.y1 < 296, ch);
+    assert.deepEqual(g.box, writeCursive(data[ch], { seed: 3, hand: 5 }).box);
+  }
+});
