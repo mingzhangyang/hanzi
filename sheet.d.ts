@@ -52,7 +52,11 @@ export function composeSheet(
 /** A thread between two characters, painted just before the character it leads to. */
 export interface ColumnThread { after: SheetItem; g: Glyph; sc: number; ox: number; oy: number }
 /** Lines of calligraphy without paper: plain geometry, w by h around the ink, from 0,0. */
-export interface Columns { w: number; h: number; size: number; items: SheetItem[]; links: ColumnThread[] }
+export interface Columns {
+  w: number; h: number; size: number; items: SheetItem[]; links: ColumnThread[];
+  /** How many characters each column holds, from the right; 0 is an empty line. */
+  columns: number[];
+}
 /**
  * Write given lines, each a column, from right to left, with the rhythm of a whole piece but no
  * paper, signature or seals: for a page that is laid out elsewhere.
@@ -67,6 +71,8 @@ export function composeColumns(
     /** A line longer than this is folded into several columns. Default: never. */
     height?: number;
     vary?: number; sway?: number; space?: number;
+    /** A result for the same characters and options at another height: returned as it is when the columns come out the same. */
+    previous?: Columns;
   },
 ): Columns;
 /** Paint the result of composeColumns. Like draw(), it honours the context's transform, shadow and alpha. */

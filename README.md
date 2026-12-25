@@ -114,7 +114,7 @@ const piece = composeColumns(lines, { hand: makeHand(5, 'junyi'), seed: 1, size:
 drawColumns(ctx, piece, { x: 40, y: 40, color: '#243d42' });
 ```
 
-`drawColumns` 和 `draw` 一样遵守画布当前的变换、阴影和透明度；`color` 也可以是函数，参数是笔上还剩多少墨（1 饱、0 枯）。
+`drawColumns` 和 `draw` 一样遵守画布当前的变换、阴影和透明度；`color` 也可以是函数，参数是笔上还剩多少墨（1 饱、0 枯）。字号变化时用 `scale` 缩放同一个 `piece` 即可；只改 `height` 时把上次的结果传给 `previous`，分列没变就原样返回，不重写。
 
 运行模块测试：
 

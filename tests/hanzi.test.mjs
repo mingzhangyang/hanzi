@@ -232,6 +232,21 @@ test('size sets the characters, and scales the whole piece with them', async () 
   assert.ok(Math.abs(b.w / a.w - 2) < 0.05 && Math.abs(b.h / a.h - 2) < 0.05);
 });
 
+test('a height that gives the same columns gives back the same piece', async () => {
+  const text = '春江潮水连海平，海上明月共潮生。', p = await columnsOf(text, { height: 480 });
+  assert.deepEqual(p.columns, [7, 7]);
+  assert.equal(await columnsOf(text, { height: 500, previous: p }), p);
+  // exactly when writing it again would give the same columns
+  for (let height = 200; height < 900; height += 25) {
+    const again = await columnsOf(text, { height }), kept = await columnsOf(text, { height, previous: p });
+    assert.deepEqual(kept.columns, again.columns, `${height}`);
+    assert.equal(kept === p, String(again.columns) === String(p.columns), `${height}`);
+  }
+  const q = await columnsOf(text, { height: 300, previous: p });
+  assert.ok(q.columns.length > 2, `${q.columns}`);
+  assert.deepEqual(q, await columnsOf(text, { height: 300 }));
+});
+
 test('a line too long for the page is folded, at a phrase when it can be', async () => {
   const p = await columnsOf('春江潮水连海平，海上明月共潮生。\n江天一色', { height: 500 });
   assert.deepEqual(read(p).map((c) => c.map((it) => it.c).join('')), ['春江潮水连海平', '海上明月共潮生', '江天一色']);
@@ -244,7 +259,7 @@ test('a line too long for the page is folded, at a phrase when it can be', async
 test('an empty line opens a space between columns', async () => {
   const a = await columnsOf('明月松间照\n清泉石上流'), b = await columnsOf('明月松间照\n\n清泉石上流');
   assert.ok(b.w > a.w + 15 && b.w < a.w + 50, `${a.w} ${b.w}`);
-  assert.deepEqual({ ...await columnsOf('') }, { w: 0, h: 0, size: 50, items: [], links: [] });
+  assert.deepEqual({ ...await columnsOf('') }, { w: 0, h: 0, size: 50, columns: [], items: [], links: [] });
 });
 
 test('columns are painted in one colour or by the ink left, and characters without data in a font', async () => {

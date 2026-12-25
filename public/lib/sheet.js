@@ -249,14 +249,17 @@ function fold(line,gap,ah){
  * {c, strokes}; an empty line leaves half a column of air. size is the side of an ordinary
  * character, as in draw(); a line longer than height is folded. The result fits its ink closely:
  * w by h, from 0,0. Paint it with drawColumns.
+ * previous is an earlier result for the same characters and options but another height: when the
+ * columns come out the same it is returned as it is, so dragging a height does not write again.
  */
-export function composeColumns(columns,{hand,options,seed=1,size=48,height=Infinity,vary=0.55,sway=0.45,space=0.35}={}){
-  const r=rng(seed>>>0),h=fullHand(hand),o={...DEFAULTS,...options},u=size/EM,out={w:0,h:0,size,items:[],links:[]};
+export function composeColumns(columns,{hand,options,seed=1,size=48,height=Infinity,vary=0.55,sway=0.45,space=0.35,previous}={}){
+  const r=rng(seed>>>0),h=fullHand(hand),o={...DEFAULTS,...options},u=size/EM,out={w:0,h:0,size,columns:[],items:[],links:[]};
   const chars=columns.flatMap(line=>line.map((c,i)=>i===line.length-1?{...c,stop:true}:c));
   if(!chars.length)return out;
+  const gap=gapOf(h,vary,space),split=items=>{let i=0;return columns.flatMap(line=>line.length?fold(items.slice(i,i+=line.length),gap,height/u):[[]])};
+  if(previous&&split(previous.items).every((c,i)=>c.length===previous.columns[i]))return previous;
   out.items=pace(chars,h,o,{vary,paper:'xuan'},r);
-  const gap=gapOf(h,vary,space);let i=0;
-  const cols=columns.flatMap(line=>line.length?fold(out.items.slice(i,i+=line.length),gap,height/u):[[]]);
+  const cols=split(out.items);out.columns=cols.map(c=>c.length);
   const ah=Math.max(...cols.map(c=>lengthOf(c,gap)));
   setColumns(out,cols,h,o,r,{u,gap,ah,run:ah,right:0,colW:pitchOf(h,space)*u,vary,sway,miss:PAPERS.xuan.miss,given:true});
   const[L,R,T,Z]=inkBounds(out.items);shift(out.items,out.links,-L,-T);out.w=R-L;out.h=Z-T;
