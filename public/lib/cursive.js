@@ -21,6 +21,7 @@ import {swing,dryness} from './brush.js';
 const THREAD=0.16;
 
 /* centripetal Catmull-Rom through control points, with sharp turns kept */
+export function centerline(cp){return spline(cp)}
 function spline(cp){
   const runs=[];let cur=[cp[0]];
   for(let i=1;i<cp.length;i++){cur.push(cp[i]);if(cp[i][3]&&i<cp.length-1){runs.push(cur);cur=[cp[i]]}}

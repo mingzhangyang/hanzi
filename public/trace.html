@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>描帖工具 · 草书骨架</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{--ink:#1a1714;--paper:#f7f2e6;--line:#d9cfbb;--muted:#7a6d5c;--accent:#9b3a26}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.6 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;color:var(--ink);background:var(--paper)}
+  header{padding:14px 18px 4px}
+  h1{font-size:20px;margin:0}
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  main{padding:8px 18px 40px;display:grid;gap:16px}
+  section{background:#fffdf8;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  h2{font-size:15px;margin:0 0 8px}
+  .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+  label{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+  button{font:inherit;font-size:14px;padding:5px 11px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button:disabled{opacity:.45;cursor:default}
+  input[type=text]{font:inherit;width:3.2em;text-align:center;font-size:18px;padding:2px 4px;border:1px solid var(--line);border-radius:6px}
+  input[type=range]{width:110px}
+  .hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+  #scanWrap{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:6px;background:#eee8da;margin-top:8px;touch-action:none}
+  #scan{display:block;cursor:crosshair}
+  .work{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:14px}
+  @media (max-width:860px){.work{grid-template-columns:1fr}}
+  .work canvas{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:6px;background:#fff;touch-action:none}
+  #strokes{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:240px;overflow:auto}
+  #strokes li{display:flex;gap:8px;align-items:center;padding:3px 6px;border-radius:6px;cursor:pointer;font-size:14px}
+  #strokes li.sel{background:#f1e7d6}
+  #strokes i{display:inline-block;width:14px;height:14px;border-radius:50%}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chips button{font-size:18px;padding:2px 9px}
+  .chips button.cur{border-color:var(--accent);color:var(--accent)}
+  #msg{min-height:1.4em;color:var(--accent);font-size:13px}
+  textarea{width:100%;height:90px;font:12px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:6px;padding:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>描帖工具 · 草书骨架</h1>
+  <p>载入古代字帖的扫描图，框出一个字，自动提出骨架，再拖点修改，右边用 hanzi 的笔刷实时写出来。图片只在你的浏览器里处理，不上传。</p>
+</header>
+<main>
+  <section>
+    <h2>1　字帖图</h2>
+    <div class="row">
+      <label><input type="file" id="file" accept="image/*"></label>
+      <label>放大 <input type="range" id="zoom" min="0.25" max="4" step="0.05" value="1"></label>
+      <span class="hint" style="margin:0">在图上拖一个框，框住一个字。</span>
+    </div>
+    <div id="scanWrap"><canvas id="scan" width="10" height="10"></canvas></div>
+  </section>
+
+  <section>
+    <h2>2　提取</h2>
+    <div class="row">
+      <label>字 <input type="text" id="ch" maxlength="1" placeholder="？"></label>
+      <label>阈值 <input type="range" id="thr" min="0" max="255" value="128"> <span id="thrv">自动</span></label>
+      <label><input type="checkbox" id="autoThr" checked> 自动阈值</label>
+      <label><input type="checkbox" id="inv"> 反色（碑拓白字）</label>
+      <label>简化 <input type="range" id="tol" min="1" max="8" step="0.5" value="3"></label>
+      <label>接笔距离 <input type="range" id="gap" min="0" max="0.25" step="0.01" value="0.09"></label>
+      <button class="primary" id="run" disabled>自动提取</button>
+    </div>
+    <p class="hint">自动提取只是初稿：交叉处、圈和笔顺最容易出错，要在下面改。牵丝太淡时会断成几笔，“接上一笔”可以接回来。</p>
+  </section>
+
+  <section>
+    <h2>3　修改与预览</h2>
+    <div class="row">
+      <button data-mode="move" class="on">移动点</button>
+      <button data-mode="add">加点</button>
+      <button data-mode="new">新一笔</button>
+      <button id="undo">撤销</button>
+      <label><input type="checkbox" id="showImg" checked> 显示原字</label>
+      <label><input type="checkbox" id="showSk"> 显示中线</label>
+    </div>
+    <div class="work" style="margin-top:10px">
+      <div>
+        <canvas id="ed" width="768" height="768"></canvas>
+        <p class="hint">移动点：拖动控制点；点一下选中。加点：点在线上插入一个点。新一笔：依次点出一笔，点“完成这一笔”结束。每笔起点有编号和方向。</p>
+      </div>
+      <div>
+        <h2 style="margin:0 0 4px">笔势</h2>
+        <div class="row">
+          <button id="up">上移</button><button id="down">下移</button><button id="rev">反向</button>
+          <button id="joinPrev">接上一笔</button><button id="split">在选中点拆开</button><button id="delS">删除这一笔</button>
+          <button id="finish" hidden>完成这一笔</button>
+        </div>
+        <ul id="strokes"></ul>
+        <h2 style="margin:12px 0 4px">选中的点</h2>
+        <div class="row" id="ptPanel">
+          <label>笔压 <input type="range" id="pr" min="0.05" max="1" step="0.01" value="0.5"> <span id="prv"></span></label>
+          <label><input type="checkbox" id="corner"> 折角</label>
+          <button id="thread">设为牵丝</button>
+          <button id="delP">删除点</button>
+        </div>
+      </div>
+      <div>
+        <canvas id="pv" width="512" height="512"></canvas>
+        <div class="row" style="margin-top:6px">
+          <button id="again">换一遍</button>
+          <label>书风 <select id="style"><option value="junyi">俊逸</option><option value="diedang">跌宕</option><option value="shoujin">瘦劲</option><option value="xionghou">雄厚</option><option value="pumao">朴茂</option></select></label>
+        </div>
+        <div class="row" style="margin-top:6px"><label>潦草度 <input type="range" id="mess" min="0" max="1" step="0.05" value="0.4"></label>
+        <label>粗细 <input type="range" id="press" min="0" max="1" step="0.05" value="0.4"></label></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>4　字集</h2>
+    <div class="row">
+      <button class="primary" id="save">存入字集</button>
+      <button id="loadTrial">载入试验 21 字</button>
+      <label><input type="file" id="importFile" accept=".json,application/json" hidden><button id="import">导入 JSON</button></label>
+      <button id="export">下载字集 JSON</button>
+      <button id="copy">复制这个字的数据</button>
+      <button id="clearSet">清空字集</button>
+    </div>
+    <div class="chips" id="set"></div>
+    <div id="msg"></div>
+    <textarea id="json" readonly placeholder="这个字的数据会显示在这里"></textarea>
+    <p class="hint">字集存在这个浏览器里。下载的 JSON 和 hanzi 仓库里 public/data/cursive/trial.json 的格式一样，可以直接合并进去。字帖请用古代作品（孙过庭《书谱》、怀素、王羲之《十七帖》等），今人作品有版权。</p>
+  </section>
+</main>
+<script type="module">
+import { draw } from './lib/hanzi.js';
+import { writeCursive, centerline } from './lib/cursive.js';
+import { traceImage } from './lib/trace.js';
+
+const $ = (id) => document.getElementById(id);
+const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#b9770e', '#7d3c98', '#117a65', '#a04000', '#5d6d7e'];
+const KEY = 'hanzi-cursive-set';
+const st = { img: null, box: null, crop: null, trace: null, strokes: [], sel: -1, pt: -1, mode: 'move', seed: 1, undo: [], set: JSON.parse(localStorage.getItem(KEY) || '{}') };
+const msg = (t) => { $('msg').textContent = t; };
+
+/* ---------- 1. the scan ---------- */
+const scan = $('scan'), sctx = scan.getContext('2d');
+function paintScan() {
+  if (!st.img) return;
+  const z = +$('zoom').value, w = Math.round(st.img.width * z), h = Math.round(st.img.height * z);
+  scan.width = w; scan.height = h; sctx.drawImage(st.img, 0, 0, w, h);
+  if (st.box) { const b = st.box; sctx.strokeStyle = '#c0392b'; sctx.lineWidth = 2; sctx.strokeRect(b.x * z, b.y * z, b.w * z, b.h * z); }
+}
+$('file').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const im = new Image(); im.src = URL.createObjectURL(f); await im.decode();
+  st.img = im; st.box = null;
+  $('zoom').value = Math.min(1, ($('scanWrap').clientWidth - 4) / im.width).toFixed(2);
+  paintScan(); msg('在图上拖一个框，框住一个字。');
+});
+$('zoom').addEventListener('input', paintScan);
+let drag = null;
+scan.addEventListener('pointerdown', (e) => {
+  if (!st.img) return; scan.setPointerCapture(e.pointerId);
+  const r = scan.getBoundingClientRect(), z = +$('zoom').value;
+  drag = { x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z };
+});
+scan.addEventListener('pointermove', (e) => {
+  if (!drag) return; const r = scan.getBoundingClientRect(), z = +$('zoom').value, x = (e.clientX - r.left) / z, y = (e.clientY - r.top) / z;
+  st.box = { x: Math.min(x, drag.x), y: Math.min(y, drag.y), w: Math.abs(x - drag.x), h: Math.abs(y - drag.y) }; paintScan();
+});
+scan.addEventListener('pointerup', () => { if (!drag) return; drag = null; if (st.box && st.box.w > 8 && st.box.h > 8) { cropBox(); runTrace(); } });
+
+function cropBox() {
+  const b = st.box, k = Math.min(1, 420 / Math.max(b.w, b.h)), w = Math.max(8, Math.round(b.w * k)), h = Math.max(8, Math.round(b.h * k));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(st.img, b.x, b.y, b.w, b.h, 0, 0, w, h);
+  st.crop = c; $('run').disabled = false;
+}
+
+/* ---------- 2. tracing ---------- */
+function runTrace() {
+  if (!st.crop) return;
+  const img = st.crop.getContext('2d').getImageData(0, 0, st.crop.width, st.crop.height);
+  const t = traceImage(img, { threshold: $('autoThr').checked ? null : +$('thr').value, invert: $('inv').checked, tol: +$('tol').value, joinGap: +$('gap').value });
+  st.trace = t; push(); st.strokes = t.strokes; st.sel = st.strokes.length ? 0 : -1; st.pt = -1;
+  $('thr').value = t.threshold; $('thrv').textContent = $('autoThr').checked ? `自动 ${t.threshold}` : t.threshold;
+  msg(t.strokes.length ? `提出 ${t.strokes.length} 笔。对照原字检查笔顺和交叉处。` : '没找到墨迹，试试调阈值或反色。');
+  refresh();
+}
+$('run').addEventListener('click', runTrace);
+for (const id of ['thr', 'tol', 'gap']) $(id).addEventListener('change', () => { if (id === 'thr') $('autoThr').checked = false; runTrace(); });
+for (const id of ['autoThr', 'inv']) $(id).addEventListener('change', runTrace);
+
+/* ---------- 3. editing ---------- */
+const ed = $('ed'), ectx = ed.getContext('2d'), S = ed.width / 256;
+const clone = (a) => JSON.parse(JSON.stringify(a));
+function push() { st.undo.push(clone({ strokes: st.strokes, sel: st.sel })); if (st.undo.length > 80) st.undo.shift(); }
+$('undo').addEventListener('click', () => { const u = st.undo.pop(); if (u) { st.strokes = u.strokes; st.sel = u.sel; st.pt = -1; refresh(); } });
+
+function paintEditor() {
+  ectx.setTransform(1, 0, 0, 1, 0, 0); ectx.clearRect(0, 0, ed.width, ed.height); ectx.fillStyle = '#fff'; ectx.fillRect(0, 0, ed.width, ed.height);
+  ectx.setTransform(S, 0, 0, S, 0, 0);
+  const t = st.trace;
+  if (t && t.map && st.crop) {
+    const { k, ox, oy } = t.map;
+    if ($('showImg').checked) { ectx.globalAlpha = 0.28; ectx.drawImage(st.crop, ox, oy, st.crop.width * k, st.crop.height * k); ectx.globalAlpha = 1; }
+    if ($('showSk').checked && t.skel) {
+      ectx.fillStyle = 'rgba(30,30,30,.55)';
+      for (let i = 0; i < t.skel.length; i++) if (t.skel[i]) ectx.fillRect((i % t.width) * k + ox, Math.floor(i / t.width) * k + oy, Math.max(0.6, k), Math.max(0.6, k));
+    }
+  }
+  ectx.strokeStyle = '#eee3cf'; ectx.lineWidth = 1 / S; ectx.strokeRect(0, 0, 256, 256);
+  ectx.beginPath(); ectx.moveTo(128, 0); ectx.lineTo(128, 256); ectx.moveTo(0, 128); ectx.lineTo(256, 128); ectx.stroke();
+  st.strokes.forEach((s, i) => {
+    const c = COLORS[i % COLORS.length], sel = i === st.sel;
+    if (s.length > 1) {
+      const g = centerline(s);
+      ectx.beginPath(); g.forEach((p, j) => (j ? ectx.lineTo(p[0], p[1]) : ectx.moveTo(p[0], p[1])));
+      ectx.strokeStyle = c; ectx.globalAlpha = sel ? 1 : 0.55; ectx.lineWidth = (sel ? 2.4 : 1.6) / S; ectx.stroke(); ectx.globalAlpha = 1;
+    }
+    s.forEach((p, j) => {
+      ectx.beginPath(); const r = (sel && j === st.pt ? 6 : sel ? 4 : 3) / S * 1.6;
+      if (p[3]) ectx.rect(p[0] - r, p[1] - r, 2 * r, 2 * r); else ectx.arc(p[0], p[1], r, 0, 7);
+      ectx.fillStyle = p[2] <= 0.16 ? '#fff' : c; ectx.fill(); ectx.strokeStyle = c; ectx.lineWidth = 1.2 / S; ectx.stroke();
+    });
+    if (s.length) {
+      const a = s[0], b = s[Math.min(1, s.length - 1)], d = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      ectx.fillStyle = c; ectx.font = `bold ${13 / S * 1.6}px system-ui`; ectx.fillText(String(i + 1), a[0] - 14 / S * 1.6 * Math.cos(d) - 4, a[1] - 14 / S * 1.6 * Math.sin(d) + 4);
+    }
+  });
+}
+function paintPreview() {
+  const pv = $('pv'), x = pv.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#fbf7ec'; x.fillRect(0, 0, pv.width, pv.height);
+  const good = st.strokes.filter((s) => s.length > 1);
+  if (good.length) draw(x, writeCursive(good, { hand: 5, style: $('style').value, seed: st.seed, mess: +$('mess').value, press: +$('press').value }), { x: 0, y: 0, size: pv.width, color: '#1a1714' });
+}
+function paintList() {
+  const ul = $('strokes'); ul.innerHTML = '';
+  st.strokes.forEach((s, i) => {
+    const li = document.createElement('li'); if (i === st.sel) li.className = 'sel';
+    li.innerHTML = `<i style="background:${COLORS[i % COLORS.length]}"></i>第 ${i + 1} 笔　${s.length} 个点`;
+    li.onclick = () => { st.sel = i; st.pt = -1; refresh(); }; ul.appendChild(li);
+  });
+  const p = st.sel >= 0 && st.pt >= 0 ? st.strokes[st.sel][st.pt] : null;
+  for (const el of $('ptPanel').querySelectorAll('input,button')) el.disabled = !p;
+  if (p) { $('pr').value = p[2] ?? 0.5; $('prv').textContent = (p[2] ?? 0.5).toFixed(2); $('corner').checked = !!p[3]; } else $('prv').textContent = '';
+  $('json').value = st.strokes.length ? JSON.stringify({ [$('ch').value || '？']: st.strokes.map((s) => s.map(r2)) }) : '';
+}
+const r2 = (p) => p.map((v, i) => (i < 2 ? Math.round(v * 10) / 10 : i === 2 ? Math.round(v * 100) / 100 : v));
+function refresh() { paintEditor(); paintPreview(); paintList(); paintSet(); }
+
+const toBox = (e) => { const r = ed.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 256, (e.clientY - r.top) / r.height * 256]; };
+function nearestPoint(q, onlySel) {
+  let best = null; const lim = 256 / ed.getBoundingClientRect().width * 16;
+  st.strokes.forEach((s, i) => { if (onlySel && i !== st.sel) return; s.forEach((p, j) => { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < lim && (!best || d < best.d)) best = { i, j, d }; }); });
+  return best;
+}
+function nearestSegment(q) {
+  let best = null;
+  st.strokes.forEach((s, i) => { for (let j = 1; j < s.length; j++) { const a = s[j - 1], b = s[j], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)), d = Math.hypot(a[0] + dx * t - q[0], a[1] + dy * t - q[1]); if (!best || d < best.d) best = { i, j, d }; } });
+  return best;
+}
+let moving = null;
+ed.addEventListener('pointerdown', (e) => {
+  const q = toBox(e); ed.setPointerCapture(e.pointerId);
+  if (st.mode === 'new') { if (st.sel < 0 || !st.newing) { push(); st.strokes.push([]); st.sel = st.strokes.length - 1; st.newing = true; } st.strokes[st.sel].push([q[0], q[1], 0.5]); st.pt = st.strokes[st.sel].length - 1; refresh(); return; }
+  if (st.mode === 'add') { const s = nearestSegment(q); if (s && s.d < 20) { push(); const a = st.strokes[s.i][s.j - 1], b = st.strokes[s.i][s.j]; st.strokes[s.i].splice(s.j, 0, [q[0], q[1], ((a[2] ?? 0.5) + (b[2] ?? 0.5)) / 2]); st.sel = s.i; st.pt = s.j; refresh(); } return; }
+  const n = nearestPoint(q, false);
+  if (n) { push(); st.sel = n.i; st.pt = n.j; moving = n; refresh(); }
+});
+ed.addEventListener('pointermove', (e) => { if (!moving) return; const q = toBox(e), p = st.strokes[moving.i][moving.j]; p[0] = q[0]; p[1] = q[1]; paintEditor(); });
+ed.addEventListener('pointerup', () => { if (moving) { moving = null; refresh(); } });
+
+for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => {
+  st.mode = b.dataset.mode; st.newing = false;
+  for (const o of document.querySelectorAll('[data-mode]')) o.classList.toggle('on', o === b);
+  $('finish').hidden = st.mode !== 'new';
+});
+$('finish').addEventListener('click', () => { st.newing = false; if (st.sel >= 0 && st.strokes[st.sel].length < 2) st.strokes.splice(st.sel, 1); st.sel = -1; refresh(); });
+const withSel = (f) => () => { if (st.sel < 0) return msg('先选一笔。'); push(); f(); refresh(); };
+$('up').addEventListener('click', withSel(() => { const i = st.sel; if (i > 0) { [st.strokes[i - 1], st.strokes[i]] = [st.strokes[i], st.strokes[i - 1]]; st.sel--; } }));
+$('down').addEventListener('click', withSel(() => { const i = st.sel; if (i < st.strokes.length - 1) { [st.strokes[i + 1], st.strokes[i]] = [st.strokes[i], st.strokes[i + 1]]; st.sel++; } }));
+$('rev').addEventListener('click', withSel(() => { st.strokes[st.sel].reverse(); st.pt = -1; }));
+$('delS').addEventListener('click', withSel(() => { st.strokes.splice(st.sel, 1); st.sel = Math.min(st.sel, st.strokes.length - 1); st.pt = -1; }));
+$('joinPrev').addEventListener('click', withSel(() => {
+  const i = st.sel; if (i < 1) return; const a = st.strokes[i - 1], b = st.strokes[i];
+  const last = a[a.length - 1]; a[a.length - 1] = [last[0], last[1], Math.min(last[2] ?? 0.5, 0.3)];
+  st.strokes[i - 1] = [...a, [(last[0] + b[0][0]) / 2, (last[1] + b[0][1]) / 2, 0.12], ...b]; st.strokes.splice(i, 1); st.sel = i - 1; st.pt = -1;
+}));
+$('split').addEventListener('click', withSel(() => {
+  const s = st.strokes[st.sel], j = st.pt; if (j < 1 || j > s.length - 2) return msg('选中这一笔中间的一个点再拆。');
+  st.strokes.splice(st.sel, 1, s.slice(0, j + 1), s.slice(j)); st.pt = -1;
+}));
+const withPt = (f) => () => { if (st.sel < 0 || st.pt < 0) return; push(); f(st.strokes[st.sel][st.pt]); refresh(); };
+$('pr').addEventListener('input', () => { if (st.sel < 0 || st.pt < 0) return; st.strokes[st.sel][st.pt][2] = +$('pr').value; $('prv').textContent = (+$('pr').value).toFixed(2); paintEditor(); paintPreview(); });
+$('pr').addEventListener('pointerdown', () => push());
+$('corner').addEventListener('change', withPt((p) => { if ($('corner').checked) { p[2] = p[2] ?? 0.5; p[3] = 1; } else p.length = 3; }));
+$('thread').addEventListener('click', withPt((p) => { p[2] = 0.12; }));
+$('delP').addEventListener('click', withPt(() => { const s = st.strokes[st.sel]; s.splice(st.pt, 1); if (s.length < 2) { st.strokes.splice(st.sel, 1); st.sel = -1; } st.pt = -1; }));
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && st.pt >= 0) { e.preventDefault(); $('delP').click(); }
+  if (e.key === 'z' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $('undo').click(); }
+});
+for (const id of ['showImg', 'showSk']) $(id).addEventListener('change', paintEditor);
+$('again').addEventListener('click', () => { st.seed = (st.seed * 48271 + 11) % 2147483647; paintPreview(); });
+for (const id of ['style', 'mess', 'press']) $(id).addEventListener('input', paintPreview);
+$('ch').addEventListener('input', paintList);
+
+/* ---------- 4. the set ---------- */
+function paintSet() {
+  const box = $('set'); box.innerHTML = ''; const cur = $('ch').value;
+  for (const ch of Object.keys(st.set)) { const b = document.createElement('button'); b.textContent = ch; if (ch === cur) b.className = 'cur'; b.onclick = () => edit(ch); box.appendChild(b); }
+}
+function edit(ch) { push(); $('ch').value = ch; st.strokes = clone(st.set[ch]); st.sel = st.strokes.length ? 0 : -1; st.pt = -1; st.trace = null; refresh(); msg(`正在改「${ch}」，这时没有原字图。`); }
+const keep = () => localStorage.setItem(KEY, JSON.stringify(st.set));
+$('save').addEventListener('click', () => {
+  const ch = $('ch').value.trim(); if (!ch) return msg('先在“字”里填上这是哪个字。');
+  const good = st.strokes.filter((s) => s.length > 1); if (!good.length) return msg('还没有笔势可存。');
+  st.set[ch] = good.map((s) => s.map(r2)); keep(); paintSet(); msg(`「${ch}」已存入字集，共 ${Object.keys(st.set).length} 字。`);
+});
+$('loadTrial').addEventListener('click', async () => {
+  try { const d = await (await fetch('data/cursive/trial.json')).json(); let n = 0; for (const [k, v] of Object.entries(d)) if (!k.startsWith('_') && !st.set[k]) { st.set[k] = v; n++; } keep(); paintSet(); msg(`载入 ${n} 字（字集里已有的字不覆盖）。`); }
+  catch { msg('没能读到试验数据。'); }
+});
+$('import').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const d = JSON.parse(await f.text()); let n = 0; for (const [k, v] of Object.entries(d)) if (!k.startsWith('_') && Array.isArray(v)) { st.set[k] = v; n++; } keep(); paintSet(); msg(`导入 ${n} 字。`); }
+  catch { msg('这个文件不是字集 JSON。'); }
+});
+$('export').addEventListener('click', () => {
+  const lines = Object.entries(st.set).map(([k, v]) => `  ${JSON.stringify(k)}: [\n${v.map((s) => '    ' + JSON.stringify(s)).join(',\n')}\n  ]`);
+  const blob = new Blob([`{\n${lines.join(',\n')}\n}\n`], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'cursive-set.json'; a.click();
+});
+$('copy').addEventListener('click', async () => { if (!$('json').value) return; try { await navigator.clipboard.writeText($('json').value); msg('已复制。'); } catch { $('json').select(); msg('浏览器不让直接复制，已选中，手动复制即可。'); } });
+$('clearSet').addEventListener('click', () => { if (confirm('清空这个浏览器里的字集？')) { st.set = {}; keep(); paintSet(); } });
+
+refresh();
+</script>
+</body>
+</html>
