@@ -11,10 +11,13 @@
  *   落款  signature and seals close the piece where the last column leaves room
  *   界格  on ruled paper every column keeps to its own lane, and the signature takes a lane too
  *
+ * composeSheet makes a whole piece on its own paper. composeColumns writes given lines at a given
+ * size, for a page that is laid out elsewhere.
+ *
  * Everything is in CSS pixels; paint functions take the canvas pixel ratio.
  */
 import {rng,gauss,clamp,lerp,smooth,noise2} from './util.js';
-import {write,DEFAULTS} from './hanzi.js';
+import {write,draw,DEFAULTS} from './hanzi.js';
 import {drawStroke,makeCanvas,thread} from './brush.js';
 import {fullHand} from './style.js';
 
@@ -65,7 +68,7 @@ function pace(chars,h,o,P,r){
       const co={...o,tilt,ink:lerp(load,1,h.calm*0.6),press:clamp(o.press+P.vary*(0.22*big-0.14*Math.max(0,z)+0.16*Math.max(0,-z))+(load-0.6)*0.30*(1-0.7*h.calm),0.12,1),speed:clamp(o.speed+(1-load)*0.35*(1-h.calm)-0.1*big,0,1)};
       co.color=inkOn(P.paper,o.tool,load);co.chip=wearOn(P.paper,o.tool);
       const g=c.strokes?write(c.strokes,{...co,hand:h,seed:(r()*4294967296)>>>0}):null;
-      items.push({c:c.c,g,o:g?{...g.options}:co,size,off,first:k===0,last:k===n-1,breath:lerp(0.55+r()*0.75,1,h.calm*0.8)});
+      items.push({c:c.c,g,o:g?{...g.options}:co,size,off,first:k===0,last:k===n-1,stop:!!c.stop,breath:lerp(0.55+r()*0.75,1,h.calm*0.8)});
       load=Math.max(0.1,load-L/med*(0.10+0.07*o.speed+0.05*h.dry)*(0.8+r()*0.4)*(1-0.5*h.calm));
     }
   }
@@ -100,6 +103,68 @@ function choose(items,gap,W,format,colK,signU,leadU,rule){
 }
 
 /**
+ * 3. set the characters: down the axis of each column, giving way to the column on the right.
+ * Fills in out.items and out.links. given: the columns are lines of the text, not cut to fit.
+ */
+function setColumns(out,cols,h,o,r,{u,gap,ah,run,most,right,colW,row,rule,foot=0,vary,sway,miss,given}){
+  const band=Math.max(2,u/16),edges=[];
+  const profile=(g,sc,y)=>{const m=new Map();for(const s of g.strokes)for(const p of s.pts){if(p.link)continue;
+    const Y=(p.y-g.box.y0)*sc+y,X=(p.x-g.box.cx)*sc,w=p.w/2*sc;
+    for(let b=Math.floor((Y-w)/band);b<=Math.floor((Y+w)/band);b++){const e=m.get(b);if(e){e[0]=Math.min(e[0],X-w);e[1]=Math.max(e[1],X+w)}else m.set(b,[X-w,X+w])}}return m};
+  const place=(it,ax,y,nbr,clear,give,lane)=>{
+    const sc=EM*it.size*u/256,pr=profile(it.g,sc,y);let need=-Infinity;
+    if(nbr)for(const[b,[,xr]]of pr)for(const bb of[b-1,b,b+1]){const L=nbr.get(bb);if(L!==undefined)need=Math.max(need,ax+xr+clear-L)}
+    if(need>0)ax-=Math.min(need,u*0.55);else if(need>-Infinity)ax-=Math.max(need,-u*0.14)*give;
+    if(lane){const b=it.g.box,l=lane[0]+(b.cx-b.x0)*sc,r=lane[1]-(b.x1-b.cx)*sc;ax=l>r?(l+r)/2:clamp(ax,l,r)}
+    it.sc=sc;it.ox=ax-it.g.box.cx*sc;it.oy=y-it.g.box.y0*sc;it.ax=ax;return pr};
+  const mark=(e,pr,ax)=>{for(const[b,[xl]]of pr)e.set(b,Math.min(e.get(b)??1e9,ax+xl))};
+  const ends=[],axes=[],n=cols.length;let pitch=run>ah&&most>1?(run-ah)/(most-1):0,blank=0;
+  cols.forEach((col,j)=>{
+    const axis=right-(j+0.5-blank/2)*colW,e=new Map();edges.push(e);axes.push(axis);
+    if(!col.length){blank++;ends.push(0);return}                             // an empty line: half a column of air
+    const slack=run-lengthOf(col,gap),give=(rule?0.5:0.10)*(col.length-1);
+    let fill=(given?slack<2*give:j<n-1)&&col.length>1?clamp(slack-Math.abs(gauss(r))*0.12*vary,0,give)/(col.length-1):0;   // given lines: level only those that nearly match
+    if(rule&&!row){if(j===n-1&&col.length>1)fill=Math.min(pitch,Math.max(0,slack-foot)/(col.length-1));pitch=fill}   // the last column keeps the pitch of the one before
+    const ph=r()*6.28,w=0.8+r()*0.5;let y=(row?(ah-tall(col[0]))*u/2:0)+(j?gauss(r)*u*0.07*vary:0),lean=0,prev=null;
+    col.forEach(it=>{
+      lean=lerp(lean,it.off,0.62);
+      let ax=axis+(lean*0.10+Math.sin(ph+y/(ah*u)*w*6.28)*0.05)*sway*(rule?0.9:1.6)*u;
+      const t=tall(it)*u;
+      if(it.g){
+        const pr=place(it,ax,y,edges[j-1],u*0.05,vary*0.7,rule&&[axis-colW/2,axis+colW/2]);mark(e,pr,it.ax);
+        // the brush does not always leave the paper inside a breath
+        if(prev&&!it.first&&r()<h.link*(0.15+1.1*o.speed)){
+          const a=prev.g.strokes.at(-1).pts,b=it.g.strokes[0].pts,pa=a.at(-1),pb=b[0],k=Math.max(0,a.length-6);
+          const A={x:pa.x*prev.sc+prev.ox,y:pa.y*prev.sc+prev.oy},Z={x:pb.x*it.sc+it.ox,y:pb.y*it.sc+it.oy},len=(x,y)=>{const l=Math.hypot(x,y)||1;return[x/l,y/l]};
+          const low=(pa.y-prev.g.box.y0)/prev.g.box.h>0.6,high=(pb.y-it.g.box.y0)/it.g.box.h<0.35;
+          if(low&&high&&Z.y>A.y&&Math.abs(Z.x-A.x)<u*0.42&&Z.y-A.y<u*0.5){
+            const l=thread(A,len(pa.x-a[k].x,Math.max(0.3,pa.y-a[k].y)),Z,len(b[Math.min(5,b.length-1)].x-pb.x,b[Math.min(5,b.length-1)].y-pb.y),Math.max(0.9,u*0.022),r()*1e9);
+            if(l)out.links.push({after:it,l,o:it.o})}
+        }
+        prev=it;
+      }else{it.miss={x:ax,y:y+t/2,s:t*0.9,color:miss};prev=null}
+      it.y0=y;it.y1=y+t;y+=t+(gap(it)+fill)*u;
+    });
+    ends.push(col.at(-1).y1);
+  });
+  return{place,edges,axes,ends};
+}
+/* the ink of a piece, all characters together: left, right, top, bottom */
+function inkBounds(all){
+  let L=1e9,R=-1e9,T=1e9,Z=-1e9;
+  for(const it of all)if(it.g)for(const s of it.g.strokes)for(const p of s.pts){const x=p.x*it.sc+it.ox,w=p.w/2*it.sc;L=Math.min(L,x-w);R=Math.max(R,x+w);const y=p.y*it.sc+it.oy;T=Math.min(T,y-w);Z=Math.max(Z,y+w)}
+    else{L=Math.min(L,it.miss.x-it.miss.s/2);R=Math.max(R,it.miss.x+it.miss.s/2);T=Math.min(T,it.miss.y-it.miss.s/2);Z=Math.max(Z,it.miss.y+it.miss.s/2)}
+  return[L,R,T,Z];
+}
+function shift(all,links,dx,dy){
+  for(const it of all){it.y0+=dy;it.y1+=dy;if(it.g){it.ox+=dx;it.oy+=dy;it.ax+=dx}else{it.miss.x+=dx;it.miss.y+=dy}}
+  for(const l of links)for(const p of l.l.pts){p.x+=dx;p.y+=dy}
+}
+/* spacing down a column, in units of u, and how wide a column is */
+const gapOf=(h,vary,space)=>it=>(0.02+space*0.24+0.07*h.calm)*it.breath+(it.last?0.05+0.06*vary:0);
+const pitchOf=(h,space)=>lerp(1.0,1.2,clamp(1.2-space,0,1))*lerp(1,h.aspect,0.6);
+
+/**
  * Compose a piece. chars, sign, seal and lead are arrays of {c, strokes} (strokes null when the
  * data has no such character); a character with stop:true ends a phrase. Returns plain geometry
  * for the paint functions below. paper is one of PAPERS; grid rules the paper into columns (界格).
@@ -108,8 +173,7 @@ export function composeSheet({chars,sign=[],seal=[],lead=[]},{hand,options,seed=
   if(!PAPERS[paper])paper='xuan';
   const r=rng(seed>>>0),h=fullHand(hand),o={...DEFAULTS,...options},W=width;
   const items=pace(chars,h,o,{vary,paper},r);
-  const gap=it=>(0.02+space*0.24+0.07*h.calm)*it.breath+(it.last?0.05+0.06*vary:0);
-  const colK=lerp(1.0,1.2,clamp(1.2-space,0,1))*lerp(1,h.aspect,0.6);
+  const gap=gapOf(h,vary,space),colK=pitchOf(h,space);
   const sizeS=0.40,signIn=sign.filter(c=>c.c.trim()).map(c=>{
     const so={...o,press:o.press*lerp(0.72,0.95,h.calm),mess:Math.min(1,o.mess+0.12),speed:Math.min(1,o.speed+0.12),ink:0.8,color:inkOn(paper,o.tool,0.86),chip:wearOn(paper,o.tool)};
     const g=c.strokes?write(c.strokes,{...so,hand:h,seed:(r()*4294967296)>>>0}):null;return{c:c.c,g,o:g?{...g.options}:so,size:(0.92+0.16*r())*sizeS}});
@@ -126,45 +190,7 @@ export function composeSheet({chars,sign=[],seal=[],lead=[]},{hand,options,seed=
   const out={W,H:0,u,items,links:[],sign:signIn,seals:[],seed,paper,grid:null};
   const right=rule?W-rule.m:W-(W-(n*colW+(B.under||!signU?0:0.72*u)))/2;
 
-  // 3. set the characters: down the axis of each column, giving way to the column on the right
-  const band=Math.max(2,u/16),edges=[];
-  const profile=(g,sc,y)=>{const m=new Map();for(const s of g.strokes)for(const p of s.pts){if(p.link)continue;
-    const Y=(p.y-g.box.y0)*sc+y,X=(p.x-g.box.cx)*sc,w=p.w/2*sc;
-    for(let b=Math.floor((Y-w)/band);b<=Math.floor((Y+w)/band);b++){const e=m.get(b);if(e){e[0]=Math.min(e[0],X-w);e[1]=Math.max(e[1],X+w)}else m.set(b,[X-w,X+w])}}return m};
-  const place=(it,ax,y,nbr,clear,give,lane)=>{
-    const sc=EM*it.size*u/256,pr=profile(it.g,sc,y);let need=-Infinity;
-    if(nbr)for(const[b,[,xr]]of pr)for(const bb of[b-1,b,b+1]){const L=nbr.get(bb);if(L!==undefined)need=Math.max(need,ax+xr+clear-L)}
-    if(need>0)ax-=Math.min(need,u*0.55);else if(need>-Infinity)ax-=Math.max(need,-u*0.14)*give;
-    if(lane){const b=it.g.box,l=lane[0]+(b.cx-b.x0)*sc,r=lane[1]-(b.x1-b.cx)*sc;ax=l>r?(l+r)/2:clamp(ax,l,r)}
-    it.sc=sc;it.ox=ax-it.g.box.cx*sc;it.oy=y-it.g.box.y0*sc;it.ax=ax;return pr};
-  const mark=(e,pr,ax)=>{for(const[b,[xl]]of pr)e.set(b,Math.min(e.get(b)??1e9,ax+xl))};
-  const ends=[],axes=[];let pitch=run>B.ah&&most>1?(run-B.ah)/(most-1):0;
-  cols.forEach((col,j)=>{
-    const axis=right-(j+0.5)*colW,e=new Map();edges.push(e);axes.push(axis);
-    const slack=run-lengthOf(col,gap);let fill=j<n-1&&col.length>1?clamp(slack-Math.abs(gauss(r))*0.12*vary,0,(rule?0.5:0.10)*(col.length-1))/(col.length-1):0;
-    if(rule&&!row){if(j===n-1&&col.length>1)fill=Math.min(pitch,Math.max(0,slack-(B.under?signU+0.4:0))/(col.length-1));pitch=fill}   // the last column keeps the pitch of the one before
-    const ph=r()*6.28,w=0.8+r()*0.5;let y=top+(row?(B.ah-tall(col[0]))*u/2:0)+(j?gauss(r)*u*0.07*vary:0),lean=0,prev=null;
-    col.forEach(it=>{
-      lean=lerp(lean,it.off,0.62);
-      let ax=axis+(lean*0.10+Math.sin(ph+(y-top)/(B.ah*u)*w*6.28)*0.05)*sway*(rule?0.9:1.6)*u;
-      const t=tall(it)*u;
-      if(it.g){
-        const pr=place(it,ax,y,edges[j-1],u*0.05,vary*0.7,rule&&[axis-colW/2,axis+colW/2]);mark(e,pr,it.ax);
-        // the brush does not always leave the paper inside a breath
-        if(prev&&!it.first&&r()<h.link*(0.15+1.1*o.speed)){
-          const a=prev.g.strokes.at(-1).pts,b=it.g.strokes[0].pts,pa=a.at(-1),pb=b[0],k=Math.max(0,a.length-6);
-          const A={x:pa.x*prev.sc+prev.ox,y:pa.y*prev.sc+prev.oy},Z={x:pb.x*it.sc+it.ox,y:pb.y*it.sc+it.oy},len=(x,y)=>{const l=Math.hypot(x,y)||1;return[x/l,y/l]};
-          const low=(pa.y-prev.g.box.y0)/prev.g.box.h>0.6,high=(pb.y-it.g.box.y0)/it.g.box.h<0.35;
-          if(low&&high&&Z.y>A.y&&Math.abs(Z.x-A.x)<u*0.42&&Z.y-A.y<u*0.5){
-            const l=thread(A,len(pa.x-a[k].x,Math.max(0.3,pa.y-a[k].y)),Z,len(b[Math.min(5,b.length-1)].x-pb.x,b[Math.min(5,b.length-1)].y-pb.y),Math.max(0.9,u*0.022),r()*1e9);
-            if(l)out.links.push({after:it,l,o:it.o})}
-        }
-        prev=it;
-      }else{it.miss={x:ax,y:y+t/2,s:t*0.9,color:PAPERS[paper].miss};prev=null}
-      it.y0=y;it.y1=y+t;y+=t+(gap(it)+fill)*u;
-    });
-    ends.push(col.at(-1).y1);
-  });
+  const{place,edges,axes,ends}=setColumns(out,cols,h,o,r,{u,gap,ah:B.ah,run,most,right,colW,row,rule,foot:B.under?signU+0.4:0,vary,sway,miss:PAPERS[paper].miss});
 
   // 4. signature and seals
   const last=n-1,bottom=Math.max(...ends);let sy,ax,nbr,k=1;
@@ -176,9 +202,7 @@ export function composeSheet({chars,sign=[],seal=[],lead=[]},{hand,options,seed=
   if(sealN)out.seals.push({x:sx-sealW*u*k/2+u*0.02,y:sy+u*0.13*k,w:sealW*u*k,h:sealH*u*k,chars:seal,cols:sc2,rows:sr,cut:'white',color:PAPERS[paper].seal,seed:seed^0x5ea1});
 
   // 5. centre the ink on the paper; a little more air above than below (天头大于地脚)
-  let L=1e9,Rr=-1e9,T=1e9,Z=-1e9;const all=[...items,...signIn];
-  for(const it of all)if(it.g)for(const s of it.g.strokes)for(const p of s.pts){const x=p.x*it.sc+it.ox,w=p.w/2*it.sc;L=Math.min(L,x-w);Rr=Math.max(Rr,x+w);const y=p.y*it.sc+it.oy;T=Math.min(T,y-w);Z=Math.max(Z,y+w)}
-    else{L=Math.min(L,it.miss.x-it.miss.s/2);Rr=Math.max(Rr,it.miss.x+it.miss.s/2);T=Math.min(T,it.miss.y-it.miss.s/2);Z=Math.max(Z,it.miss.y+it.miss.s/2)}
+  const all=[...items,...signIn];let[L,Rr,T,Z]=inkBounds(all);
   for(const s of out.seals){L=Math.min(L,s.x);Z=Math.max(Z,s.y+s.h)}
   const tallInk=Z-T,air=clamp(tallInk*0.1,W*0.07,W*0.16);
   if(rule){const pad=rule.pad*u;out.H=Math.round(fixed?Math.max(W*FORMATS[form].ratio,tallInk+2*(rule.m+pad)):tallInk+2*(rule.m+pad));
@@ -186,8 +210,7 @@ export function composeSheet({chars,sign=[],seal=[],lead=[]},{hand,options,seed=
   else out.H=Math.round(form==='auto'?Math.max(tallInk+2*air,W*0.62):Math.max(W*FORMATS[form].ratio,tallInk+W*0.08));
   const dx=rule?0:(W-Rr-L)/2,blank=rule?out.H-2*(rule.m+rule.pad*u)-tallInk:0,
     dy=rule?rule.m+rule.pad*u+(row||blank>u*0.6?blank/2:0)-T:(out.H-tallInk)*0.515-T;       // ruled paper is written from the top, unless a few characters leave much of it empty
-  for(const it of all){if(it.g){it.ox+=dx;it.oy+=dy;it.ax+=dx;it.y0+=dy;it.y1+=dy}else{it.miss.x+=dx;it.miss.y+=dy}}
-  for(const l of out.links)for(const p of l.l.pts){p.x+=dx;p.y+=dy}
+  shift(all,out.links,dx,dy);
   for(const s of out.seals){s.x+=dx;s.y+=dy}
   // the opening seal stands beside the first column, where it leaves room
   if(lead.length){const w=0.2*u,hh=0.2*u*Math.min(2.1,0.35+0.85*lead.length);
@@ -205,6 +228,46 @@ export function composeSheet({chars,sign=[],seal=[],lead=[]},{hand,options,seed=
           out.links=out.links.filter(q=>q.after!==it&&items[items.indexOf(q.after)+1]!==it)}
         x=edge}}
     out.seals.push({x:Math.min(x,W-w-W*0.02),y,w,h:hh,chars:lead,cols:1,rows:lead.length,cut:'red',color:PAPERS[paper].seal,seed:seed^0x1ead})}
+  return out;
+}
+
+/* a given line too long for the page: as few columns as it takes, about as long as each other, and
+   ending with a phrase where one ends nearby */
+function fold(line,gap,ah){
+  const parts=flow(line,gap,ah).length;if(parts<2)return[line];
+  const goal=lengthOf(line,gap)/parts;let at=1,cost=Infinity;
+  for(let k=1;k<line.length;k++){
+    const head=lengthOf(line.slice(0,k),gap);if(head>ah)break;
+    if(flow(line.slice(k),gap,ah).length>=parts)continue;
+    const c=Math.abs(head-goal)-(line[k-1].stop?1.5:0);if(c<cost){cost=c;at=k}
+  }
+  return[line.slice(0,at),...fold(line.slice(at),gap,ah)];
+}
+/**
+ * Write given lines, each a column, from right to left, with the rhythm of a whole piece but no
+ * paper, signature or seals: for a page that is laid out elsewhere. columns is a list of lines of
+ * {c, strokes}; an empty line leaves half a column of air. size is the side of an ordinary
+ * character, as in draw(); a line longer than height is folded. The result fits its ink closely:
+ * w by h, from 0,0. Paint it with drawColumns.
+ * previous is an earlier result for the same characters and options but another height: when the
+ * columns come out the same it is returned as it is, so dragging a height does not write again.
+ */
+export function composeColumns(columns,{hand,options,seed=1,size=48,height=Infinity,vary=0.55,sway=0.45,space=0.35,previous}={}){
+  const r=rng(seed>>>0),h=fullHand(hand),o={...DEFAULTS,...options},u=size/EM,out={w:0,h:0,size,columns:[],items:[],links:[]};
+  const chars=columns.flatMap(line=>line.map((c,i)=>i===line.length-1?{...c,stop:true}:c));
+  if(!chars.length)return out;
+  const gap=gapOf(h,vary,space),split=items=>{let i=0;return columns.flatMap(line=>line.length?fold(items.slice(i,i+=line.length),gap,height/u):[[]])};
+  if(previous&&split(previous.items).every((c,i)=>c.length===previous.columns[i]))return previous;
+  out.items=pace(chars,h,o,{vary,paper:'xuan'},r);
+  const cols=split(out.items);out.columns=cols.map(c=>c.length);
+  const ah=Math.max(...cols.map(c=>lengthOf(c,gap)));
+  setColumns(out,cols,h,o,r,{u,gap,ah,run:ah,right:0,colW:pitchOf(h,space)*u,vary,sway,miss:PAPERS.xuan.miss,given:true});
+  const[L,R,T,Z]=inkBounds(out.items);shift(out.items,out.links,-L,-T);out.w=R-L;out.h=Z-T;
+  // a thread becomes a small character of one stroke, on the same grid as the others, so draw() can paint it
+  const sc=size/256;
+  out.links=out.links.map(({after,l,o})=>{
+    const m=l.pts[l.pts.length>>1],ox=m.x-size/2,oy=m.y-size/2;
+    return{after,sc,ox,oy,g:{strokes:[{...l,len:l.len/sc,R:l.R/sc,pts:l.pts.map(p=>({...p,x:(p.x-ox)/sc,y:(p.y-oy)/sc,w:p.w/sc}))}],options:o}}});
   return out;
 }
 
@@ -323,6 +386,19 @@ export function paintSheet(ctx,sheet,px){
   for(const it of sheet.items){for(const l of sheet.links)if(l.after===it)paintThread(ctx,l,px);paintItem(ctx,it,px)}
   for(const it of sheet.sign)paintItem(ctx,it,px);
   for(const s of sheet.seals)paintSeal(ctx,s,px);
+}
+/**
+ * Paint the result of composeColumns with its corner at x, y, scale canvas pixels to one of its own.
+ * Like draw(), it honours the context's transform, shadow and alpha. color is one colour, or a
+ * function of how much ink the brush holds (1 full .. 0 nearly dry); font draws the characters the
+ * data lacks.
+ */
+export function drawColumns(ctx,piece,{x=0,y=0,scale=1,color,font='"Noto Serif SC",serif'}={}){
+  const ink=typeof color==='function'?color:()=>color,put=(q,c)=>draw(ctx,q.g,{x:x+q.ox*scale,y:y+q.oy*scale,size:256*q.sc*scale,color:c});
+  for(const it of piece.items){
+    if(it.g){const c=ink(it.o.ink);for(const l of piece.links)if(l.after===it)put(l,c);put(it,c);continue}
+    const m=it.miss;ctx.save();ctx.fillStyle=ink(1)||m.color;ctx.font=`${m.s*scale}px ${font}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(it.c,x+m.x*scale,y+m.y*scale);ctx.restore();
+  }
 }
 /** Split running text into characters to write; punctuation is left out but ends a phrase. */
 export function readText(text){
