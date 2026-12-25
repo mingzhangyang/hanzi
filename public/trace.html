@@ -335,8 +335,11 @@ $('export').addEventListener('click', () => {
   const lines = Object.entries(st.set).map(([k, v]) => `  ${JSON.stringify(k)}: [\n${v.map((s) => '    ' + JSON.stringify(s)).join(',\n')}\n  ]`);
   const text = `{\n${lines.join(',\n')}\n}\n`;
   $('json').value = text; msg(`整个字集（${Object.keys(st.set).length} 字）放在下面的文本框里了，可以复制。`);
-  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = 'cursive-set.json'; a.click(); } catch {}
+  if (downloads) downloads.save({ filename: 'cursive-set.json', data: text }).then(() => msg('已保存 cursive-set.json。')).catch((e) => { if (e?.code !== 'declined') msg('这里存不了文件，请从下面的文本框复制。'); });
+  else if (!self.claude) { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = 'cursive-set.json'; a.click(); } catch {} }
 });
+let downloads = null;
+self.claude?.use?.('downloads').then((d) => { downloads = d; }).catch(() => {});
 $('copyAll').addEventListener('click', async () => { if (!$('json').value) return; try { await navigator.clipboard.writeText($('json').value); msg('已复制。'); } catch { $('json').select(); msg('浏览器不让直接复制，已选中，手动复制即可。'); } });
 $('copy').addEventListener('click', async () => { if (!$('json').value) return; try { await navigator.clipboard.writeText($('json').value); msg('已复制。'); } catch { $('json').select(); msg('浏览器不让直接复制，已选中，手动复制即可。'); } });
 let clearArmed = 0;
