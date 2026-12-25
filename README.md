@@ -116,6 +116,17 @@ drawColumns(ctx, piece, { x: 40, y: 40, color: '#243d42' });
 
 `drawColumns` 和 `draw` 一样遵守画布当前的变换、阴影和透明度；`color` 也可以是函数，参数是笔上还剩多少墨（1 饱、0 枯）。字号变化时用 `scale` 缩放同一个 `piece` 即可；只改 `height` 时把上次的结果传给 `previous`，分列没变就原样返回，不重写。
 
+## 草书（试验中）
+
+草书和楷书的字形不同，不能由楷书骨架抖出来，所以另有一种骨架：每一笔是一段连贯的笔势，几个控制点加笔压（`public/lib/cursive.js`，数据在 `public/data/cursive/`）。写出来的笔画交给同一支笔刷，所以笔法、枯湿、动画、画布接口都一样：`writeCursive(笔势, 选项)` 返回的结果可以直接传给 `draw`。
+
+骨架用描帖工具 `trace.html` 做：载入古代字帖的扫描图，框出一个字，自动提出中线和笔顺（`public/lib/trace.js`），再手工修改，旁边实时预览，最后导出 JSON。
+
+- `node scripts/cursive-trial.mjs 输出目录`：楷草对照、整幅试写、同字异形三张图
+- `node scripts/trace-check.mjs 输出目录 [字]`：把笔刷写的字描回骨架，检查描得准不准；`--image 图.png` 描一张真的字图
+
+这两个脚本要 `@napi-rs/canvas`（不在依赖里）。现在的 21 字是凭草法记忆手写的控制点，只用来验证流程。
+
 运行模块测试：
 
 ```sh

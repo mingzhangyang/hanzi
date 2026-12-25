@@ -277,3 +277,31 @@ test('columns are painted in one colour or by the ink left, and characters witho
   assert.match(ctx.texts[0][3], /px serif$/);
   assert.ok(inks.every((k) => k >= 0 && k <= 1) && Math.min(...inks) < 1);
 });
+
+test('cursive trial: every character writes, stays in its box and repeats for a seed', async () => {
+  const { writeCursive } = await import('../public/lib/cursive.js');
+  const data = JSON.parse(await readFile(new URL('cursive/trial.json', dataDir), 'utf8'));
+  const chars = Object.keys(data).filter((k) => !k.startsWith('_'));
+  assert.ok(chars.length >= 20);
+  for (const ch of chars) {
+    const g = writeCursive(data[ch], { seed: 3, hand: 5 });
+    assert.ok(g.strokes.length === data[ch].length, ch);
+    assert.ok(g.box.x0 > -40 && g.box.x1 < 296 && g.box.y0 > -40 && g.box.y1 < 296, ch);
+    assert.deepEqual(g.box, writeCursive(data[ch], { seed: 3, hand: 5 }).box);
+  }
+});
+
+test('tracing: a picture of a brush character comes back as movements in the 256 box', async () => {
+  const { traceImage, join } = await import('../public/lib/trace.js');
+  // a ring and a stroke through it, drawn into a plain RGBA buffer
+  const w = 200, h = 200, data = new Uint8ClampedArray(w * h * 4).fill(255);
+  const ink = (x, y) => { for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (dx * dx + dy * dy <= 25) { const i = ((y + dy) * w + (x + dx)) * 4; if (i >= 0 && i < data.length) data[i] = data[i + 1] = data[i + 2] = 0; } };
+  for (let t = 0; t <= 1; t += 0.002) ink(Math.round(40 + 120 * t), Math.round(100 + 10 * Math.sin(t * 6)));
+  for (let t = 0; t <= 1; t += 0.002) ink(100, Math.round(30 + 140 * t));
+  const res = traceImage({ width: w, height: h, data });
+  assert.ok(res.strokes.length >= 1 && res.strokes.length <= 3, `strokes ${res.strokes.length}`);
+  for (const s of res.strokes) for (const [x, y, p] of s) { assert.ok(x > 0 && x < 256 && y > 0 && y < 256); assert.ok(p > 0 && p <= 1); }
+  // movements that end and start close together join up
+  assert.equal(join([[[0, 0], [10, 0], [20, 0]], [[24, 0], [34, 0], [44, 0]]], 8).length, 1);
+  assert.equal(join([[[0, 0], [10, 0], [20, 0]], [[80, 0], [90, 0], [99, 0]]], 8).length, 2);
+});
