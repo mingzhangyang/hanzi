@@ -335,7 +335,9 @@ test('running script traced from a copybook goes to the same brush', async () =>
   const { writeXingTraced } = await import('../public/lib/xing.js');
   const xing = JSON.parse(await readFile(new URL('xing/traced.json', dataDir), 'utf8'));
   assert.ok(Object.keys(xing).every((k) => k.startsWith('_') || Array.isArray(xing[k])));
-  for (const ch of '永之不以人神日月山水心和清流有年自生其也') {
+  const traced = Object.keys(xing).filter((k) => !k.startsWith('_'));
+  assert.ok(traced.length >= 40, `traced ${traced.length}`);
+  for (const ch of traced) {
     const g = writeXingTraced(xing[ch], { seed: 3, hand: 5 });
     assert.equal(g.strokes.length, xing[ch].length, ch);
     assert.ok(g.box.x0 > -40 && g.box.x1 < 296 && g.box.y0 > -40 && g.box.y1 < 296, ch);
