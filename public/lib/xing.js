@@ -19,6 +19,7 @@ import {makeHand,fullHand,penHand,mood} from './style.js';
 import {shapeCharacter,flat} from './structure.js';
 import {trace} from './brush.js';
 import {DEFAULTS,measure} from './hanzi.js';
+import {writeCursive} from './cursive.js';
 
 /* what a running hand changes in any style: rounder turns, open tips, fewer full stops */
 function runningHand(h,run){
@@ -188,3 +189,12 @@ export function writeXing(strokes,{seed=1,hand=1,style='junyi',run=0.75,...optio
   g.box=measure(g);
   return g;
 }
+
+/*
+ * 描帖版: a running-script skeleton traced from a copybook (trace.html, 书体 行书) is a list of
+ * brush movements, the same format as the cursive data, so it goes to the same brush through
+ * writeCursive(). Its links, simplifications and pressure come from the copybook itself, not
+ * from the rules above. A running hand is squarer and calmer than a cursive one.
+ */
+export const TRACED_DEFAULTS=Object.freeze({aspect:0.95,mess:0.3,speed:0.45,press:0.45});
+export function writeXingTraced(moves,options={}){return writeCursive(moves,{...TRACED_DEFAULTS,...options})}

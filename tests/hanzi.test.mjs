@@ -330,3 +330,15 @@ test('running script (行书 trial): links, same result for the same seed, stays
   const quiet = writeXing(await loader.load('清'), { seed: 3, hand: 5, run: 0 });
   assert.ok(quiet.links.filter((l) => l === 'merge').length <= qing.links.filter((l) => l === 'merge').length);
 });
+
+test('running script traced from a copybook goes to the same brush', async () => {
+  const { writeXingTraced } = await import('../public/lib/xing.js');
+  const xing = JSON.parse(await readFile(new URL('xing/traced.json', dataDir), 'utf8'));
+  assert.ok(Object.keys(xing).every((k) => k.startsWith('_') || Array.isArray(xing[k])));
+  // the format is the cursive one, so a cursive skeleton stands in for a traced one here
+  const data = JSON.parse(await readFile(new URL('cursive/trial.json', dataDir), 'utf8'));
+  const g = writeXingTraced(data['人'], { seed: 3, hand: 5 });
+  assert.equal(g.strokes.length, data['人'].length);
+  assert.ok(g.box.w > 20 && g.box.x0 > -40 && g.box.x1 < 296);
+  assert.deepEqual(g.box, writeXingTraced(data['人'], { seed: 3, hand: 5 }).box);
+});

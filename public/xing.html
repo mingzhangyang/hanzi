@@ -29,8 +29,9 @@
   .card.pick{outline:2px solid var(--accent)}
   .card h3{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
   .card h3 b{font-size:18px;color:var(--ink);font-weight:600}
-  .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-  .trio.two{grid-template-columns:repeat(2,1fr)}
+  .trio{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .trio.two{grid-template-columns:repeat(3,1fr)}
+  .cell a.go{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:var(--muted);text-decoration:none;padding:6px}
   .cell{position:relative;aspect-ratio:1;border:1px solid #eee5d3;border-radius:8px;background:#fbf8ef;overflow:hidden}
   .cell canvas,.cell img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
   .cell .tag{position:absolute;left:5px;bottom:3px;font-size:11px;color:var(--muted);pointer-events:none}
@@ -68,6 +69,7 @@
   <button id="again">再写一遍</button>
   <button id="kai" class="on">显示楷书</button>
   <button id="crop" class="primary">从字帖图里框字</button>
+  <a href="trace.html#xing" style="font-size:14px;color:var(--accent)">描帖工具</a>
 </div></div>
 <main>
   <details>
@@ -77,11 +79,12 @@
       <li><b>用公版字帖：</b>赵孟頫《洛神赋》《前后赤壁赋》《兰亭十三跋》、王羲之《兰亭序》《圣教序》等古代墨迹的扫描图都可以；今人作品有版权，别放进仓库。</li>
       <li><b>连笔：</b>上一笔收尾和下一笔起笔离得近、顺路，就用牵丝连上；很近或都是小点时连成粗的一笔（合笔）；隔得远、要跨过别的笔画时只把笔锋指向下一笔（笔断意连）。</li>
       <li><b>简化：</b>点和短横、短撇变小，点转向下一笔；氵、灬、心的点这类小笔画连成一笔。</li>
+      <li><b>描帖版：</b>规则改不了字的结构。点“描帖工具”，书体选“行书”，可以直接描这里放好的参考图，存进字集后回到这页，第三格就用描出的骨架来写。描好的字也可以导出成 JSON 放进仓库。</li>
       <li><b>节奏：</b>连写的一串越写越快，越来越轻、越干，出飞白；停下重新落笔和主笔处慢而重。</li>
     </ol>
     <p>每格下面的小字按笔顺列出每两笔之间怎么走：“连”是牵丝，“合”是合笔，“断”是笔断意连，“停”是真的停笔。</p>
   </details>
-  <div class="legend"><span>每格：楷书引擎 · 行书规则版 · 参考字帖</span><label>换字 <input type="text" id="chars" maxlength="40" placeholder="永之不以人天日月山水心和清流有年自生其也"></label></div>
+  <div class="legend"><span>每格：楷书引擎 · 行书规则版 · 描帖版 · 参考字帖</span><label>换字 <input type="text" id="chars" maxlength="40" placeholder="永之不以人天日月山水心和清流有年自生其也"></label></div>
   <p id="note" class="links" role="status"></p>
   <div class="grid" id="grid"></div>
 </main>
@@ -103,13 +106,21 @@
 <input type="file" id="one" accept="image/*" hidden>
 <script type="module">
 import {createLoader,write,draw,measure} from './lib/hanzi.js';
-import {writeXing} from './lib/xing.js';
+import {writeXing,writeXingTraced} from './lib/xing.js';
 
 const DEFAULT='永之不以人天日月山水心和清流有年自生其也';
 const loader=createLoader({baseUrl:'data/'});
 const $=id=>document.getElementById(id);
 const state={run:0.75,speed:0.55,seed:3,kai:true,chars:DEFAULT};
 const KEY='hanzi-xing-ref:';
+/* traced 行书 skeletons: the repo's file, then what this browser's tracing tool holds */
+let traced={};
+async function loadTraced(){
+  let repo={},mine={};
+  try{const r=await fetch('data/xing/traced.json');if(r.ok)repo=await r.json()}catch{}
+  try{mine=JSON.parse(localStorage.getItem('hanzi-xing-set')||'{}')}catch{}
+  traced={};for(const[k,v]of Object.entries({...repo,...mine}))if(!k.startsWith('_')&&Array.isArray(v)&&v.length)traced[k]=v;
+}
 const refOf=ch=>{try{return localStorage.getItem(KEY+ch)}catch{return null}};
 const setRef=(ch,url)=>{try{url?localStorage.setItem(KEY+ch,url):localStorage.removeItem(KEY+ch)}catch(e){note('浏览器存不下更多图片了，可以先删掉几张参考图。')}};
 
@@ -145,8 +156,9 @@ async function render(){
     card.innerHTML=`<h3><b>${ch}</b><span></span></h3>`;
     const trio=document.createElement('div');trio.className='trio'+(state.kai?'':' two');
     const cells=[];
-    const mk=tag=>{const c=document.createElement('div');c.className='cell';const cv=document.createElement('canvas');c.append(cv);const t=document.createElement('span');t.className='tag';t.textContent=tag;c.append(t);trio.append(c);cells.push(cv);return cv};
-    const kcv=state.kai?mk('楷书'):null,xcv=mk('行书规则');
+    const mk=tag=>{const c=document.createElement('div');c.className='cell';const cv=document.createElement('canvas');c.append(cv);const t=document.createElement('span');t.className='tag';t.textContent=tag;c.append(t);trio.append(c);cells.push(c);return cv};
+    const kcv=state.kai?mk('楷书'):null,xcv=mk('行书规则'),tcv=mk('描帖');
+    if(!traced[ch]){const a=document.createElement('a');a.className='go';a.href='trace.html#xing';a.innerHTML='还没描<br>去描帖';cells.at(-1).append(a)}
     trio.append(refCell(ch));card.append(trio);
     const links=document.createElement('div');links.className='links';card.append(links);
     grid.append(card);
@@ -156,6 +168,7 @@ async function render(){
       if(kcv)paint(kcv,write(s,{seed:state.seed,hand:5,style:'junyi',speed:state.speed}));
       const g=writeXing(s,{seed:state.seed,hand:5,run:state.run,speed:state.speed});
       paint(xcv,g);
+      if(traced[ch])paint(tcv,writeXingTraced(traced[ch],{seed:state.seed,hand:5}));
       links.textContent=g.links.slice(0,-1).map(l=>NAMES[l]||'停').join(' ');
     });
   });
@@ -205,7 +218,9 @@ $('cropUse').onclick=()=>{if($('cropUse').disabled)return;const[a,b,c,d]=cr.box;
   const list=[...state.chars].filter(ch=>ch.trim()),next=list.find(ch=>!refOf(ch));cr.cur=next||cr.cur;cr.box=null;chips();drawCrop();useOK()};
 
 let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(render,200)});
-render();
+// back from the tracing tool: pick up what was traced there
+window.addEventListener('pageshow',e=>{if(e.persisted)loadTraced().then(render)});
+loadTraced().then(render);
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
