@@ -336,7 +336,7 @@ test('running script traced from a copybook goes to the same brush', async () =>
   const xing = JSON.parse(await readFile(new URL('xing/traced.json', dataDir), 'utf8'));
   assert.ok(Object.keys(xing).every((k) => k.startsWith('_') || Array.isArray(xing[k])));
   const traced = Object.keys(xing).filter((k) => !k.startsWith('_'));
-  assert.ok(traced.length >= 40, `traced ${traced.length}`);
+  assert.ok(traced.length >= 60, `traced ${traced.length}`);
   for (const ch of traced) {
     const g = writeXingTraced(xing[ch], { seed: 3, hand: 5 });
     assert.equal(g.strokes.length, xing[ch].length, ch);

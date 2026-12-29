@@ -66,7 +66,7 @@
 <div class="bar"><div class="in">
   <label>行书化 <input type="range" id="run" min="0" max="1" step="0.05" value="0.75"> <span id="runV">0.75</span></label>
   <label>速度 <input type="range" id="speed" min="0" max="1" step="0.05" value="0.55"></label>
-  <button id="b1" class="on">第一批</button><button id="b2">第二批</button>
+  <button id="b1" class="on">第一批</button><button id="b2">第二批</button><button id="b3">第三批</button>
   <button id="again">再写一遍</button>
   <button id="kai" class="on">显示楷书</button>
   <button id="crop" class="primary">从字帖图里框字</button>
@@ -109,7 +109,7 @@
 import {createLoader,write,draw,measure} from './lib/hanzi.js';
 import {writeXing,writeXingTraced} from './lib/xing.js';
 
-const BATCHES=['永之不以人神日月山水心和清流有年自生其也','三古言名作西田川林是何者春秋雪太而出合明'];
+const BATCHES=['永之不以人神日月山水心和清流有年自生其也','三古言名作西田川林是何者春秋雪太而出合明','余京景乃精曰告君王所乎臣形兮斯望朝成情美'];
 const DEFAULT=BATCHES[0];
 const loader=createLoader({baseUrl:'data/'});
 const $=id=>document.getElementById(id);
@@ -196,8 +196,8 @@ $('speed').oninput=e=>{state.speed=+e.target.value;render()};
 $('again').onclick=()=>{state.seed=(Math.random()*1e9)|0;render()};
 $('kai').onclick=e=>{state.kai=!state.kai;e.target.classList.toggle('on',state.kai);render()};
 $('chars').onchange=e=>{state.chars=e.target.value.trim()||DEFAULT;batchOn();render()};
-const batchOn=()=>{$('b1').classList.toggle('on',state.chars===BATCHES[0]);$('b2').classList.toggle('on',state.chars===BATCHES[1])};
-[$('b1'),$('b2')].forEach((b,i)=>b.onclick=()=>{state.chars=BATCHES[i];$('chars').value='';batchOn();render()});
+const batchOn=()=>BATCHES.forEach((c,i)=>$('b'+(i+1)).classList.toggle('on',state.chars===c));
+[$('b1'),$('b2'),$('b3')].forEach((b,i)=>b.onclick=()=>{state.chars=BATCHES[i];$('chars').value='';batchOn();render()});
 
 /* ---------- framing characters on a copybook page ---------- */
 const cr={img:null,zoom:1,box:null,cur:null};
