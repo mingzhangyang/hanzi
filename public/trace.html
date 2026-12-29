@@ -45,6 +45,7 @@
 <body>
 <header>
   <h1 id="title">描帖工具 · 草书骨架</h1>
+  <a id="back" href="xing.html" hidden style="font-size:14px;color:var(--accent)">← 回到行书对比页</a>
   <p>载入古代字帖的扫描图，框出一个字，自动提出骨架，再拖点修改，右边用 hanzi 的笔刷实时写出来。图片只在你的浏览器里处理，不上传。</p>
 </header>
 <main>
@@ -365,7 +366,7 @@ $('clearSet').addEventListener('click', () => {
 function setScript(id) {
   script = id; KEY = SCRIPTS[id].key; st.set = loadSet();
   const S = SCRIPTS[id]; $('script').value = id; $('title').textContent = S.title; document.title = S.title;
-  $('loadTrial').hidden = id !== 'cursive';
+  $('loadTrial').hidden = id !== 'cursive'; $('back').hidden = id !== 'xing';
   $('setHint').textContent = `字集存在这个浏览器里，草书和行书各一份。导出的 JSON 和 hanzi 仓库里 ${S.repo} 的格式一样，可以直接合并进去。字帖请用古代作品（${S.books}），今人作品有版权。`;
   paintRefs(); refresh();
 }
