@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>行书规则版 · 20 字对比</title>
+<meta name="claude:search" content="行书规则版试验：在楷书骨架和毛笔笔刷上加连笔（牵丝、合笔）、简化（点和短笔画变小变圆、点群连成一笔）和节奏（连写越来越快、越轻越干，停顿处重）三条规则，写出 20 个常用字，旁边可以放上古代行书字帖（如赵孟頫）的扫描图做对比。running script, cursive handwriting, calligraphy comparison.">
+<meta name="robots" content="noindex">
+<style>
+  :root{--ink:#1a1714;--paper:#f7f2e6;--card:#fffdf8;--line:#d9cfbb;--muted:#7a6d5c;--accent:#9b3a26}
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font:15px/1.6 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;color:var(--ink);background:var(--paper);padding-bottom:env(safe-area-inset-bottom)}
+  header{padding:14px 16px 2px;max-width:1100px;margin:0 auto}
+  h1{font-size:20px;margin:0}
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  .bar{position:sticky;top:0;z-index:5;background:rgba(247,242,230,.94);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  .bar .in{max-width:1100px;margin:0 auto;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+  label{display:inline-flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}
+  input[type=range]{width:120px}
+  button{font:inherit;font-size:14px;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
+  button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  input[type=text]{font:inherit;font-size:16px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;width:13em;max-width:100%}
+  main{max-width:1100px;margin:0 auto;padding:12px 16px 40px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin:0 0 10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px 10px}
+  .card.pick{outline:2px solid var(--accent)}
+  .card h3{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+  .card h3 b{font-size:18px;color:var(--ink);font-weight:600}
+  .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .trio.two{grid-template-columns:repeat(2,1fr)}
+  .cell{position:relative;aspect-ratio:1;border:1px solid #eee5d3;border-radius:8px;background:#fbf8ef;overflow:hidden}
+  .cell canvas,.cell img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  .cell .tag{position:absolute;left:5px;bottom:3px;font-size:11px;color:var(--muted);pointer-events:none}
+  .ref{display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:var(--muted);cursor:pointer;padding:6px}
+  .ref.has{cursor:default}
+  .ref .x{position:absolute;right:4px;top:4px;min-height:0;padding:0 7px;font-size:13px;line-height:22px;border-radius:11px;background:rgba(255,255,255,.9)}
+  .links{margin-top:5px;font-size:12px;color:var(--muted);min-height:1.4em}
+  details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 12px}
+  summary{cursor:pointer;font-weight:600}
+  details p,details li{font-size:14px;color:#3b342c}
+  #cropper{position:fixed;inset:0;z-index:20;background:rgba(20,18,16,.92);display:none;flex-direction:column;color:#fff}
+  #cropper.open{display:flex}
+  #cropper .top{padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  #cropper .top span{font-size:14px}
+  #cropWrap{flex:1;overflow:auto;touch-action:none;-webkit-overflow-scrolling:touch;position:relative}
+  #cropCanvas{display:block;touch-action:none}
+  #cropper .bottom{padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  #cropper button{background:#2b2723;color:#fff;border-color:#4a433b}
+  #cropper button.primary{background:var(--accent);border-color:var(--accent)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chips button{min-height:34px;font-size:17px;padding:2px 9px}
+  .chips button.done{opacity:.55}
+  .chips button.cur{background:var(--accent);border-color:var(--accent)}
+  @media (max-width:420px){.grid{grid-template-columns:1fr}.bar .in{gap:6px 10px}input[type=range]{width:96px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>行书规则版 · 20 字对比</h1>
+  <p>同一副楷书骨架和同一支毛笔，加三条规则：连笔、简化、节奏。右边一格放古代行书字帖的扫描图，看规则差在哪里。</p>
+</header>
+<div class="bar"><div class="in">
+  <label>行书化 <input type="range" id="run" min="0" max="1" step="0.05" value="0.75"> <span id="runV">0.75</span></label>
+  <label>速度 <input type="range" id="speed" min="0" max="1" step="0.05" value="0.55"></label>
+  <button id="again">再写一遍</button>
+  <button id="kai" class="on">显示楷书</button>
+  <button id="crop" class="primary">从字帖图里框字</button>
+</div></div>
+<main>
+  <details>
+    <summary>怎么用、规则是什么</summary>
+    <ol>
+      <li><b>参考图：</b>点任一格“参考”上传这个字的图；或者点“从字帖图里框字”，载入一整页字帖，依次框出各字。图片只存在这个浏览器里，不上传。</li>
+      <li><b>用公版字帖：</b>赵孟頫《洛神赋》《前后赤壁赋》《兰亭十三跋》、王羲之《兰亭序》《圣教序》等古代墨迹的扫描图都可以；今人作品有版权，别放进仓库。</li>
+      <li><b>连笔：</b>上一笔收尾和下一笔起笔离得近、顺路，就用牵丝连上；很近或都是小点时连成粗的一笔（合笔）；隔得远、要跨过别的笔画时只把笔锋指向下一笔（笔断意连）。</li>
+      <li><b>简化：</b>点和短横、短撇变小，点转向下一笔；氵、灬、心的点这类小笔画连成一笔。</li>
+      <li><b>节奏：</b>连写的一串越写越快，越来越轻、越干，出飞白；停下重新落笔和主笔处慢而重。</li>
+    </ol>
+    <p>每格下面的小字按笔顺列出每两笔之间怎么走：“连”是牵丝，“合”是合笔，“断”是笔断意连，“停”是真的停笔。</p>
+  </details>
+  <div class="legend"><span>每格：楷书引擎 · 行书规则版 · 参考字帖</span><label>换字 <input type="text" id="chars" maxlength="40" placeholder="永之不以人天日月山水心和清流有年自生其也"></label></div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<div id="cropper">
+  <div class="top">
+    <label style="color:#fff">字帖图 <input type="file" id="page" accept="image/*"></label>
+    <label style="color:#fff">放大 <input type="range" id="zoom" min="0.2" max="3" step="0.05" value="1"></label>
+    <span>先点下面一个字，再在图上拖一个框框住它。</span>
+  </div>
+  <div id="cropWrap"><canvas id="cropCanvas" width="10" height="10"></canvas></div>
+  <div class="bottom">
+    <div class="chips" id="chips"></div>
+    <button id="cropUse" class="primary" disabled>用作参考</button>
+    <button id="cropClose">完成</button>
+  </div>
+</div>
+
+<input type="file" id="one" accept="image/*" hidden>
+<script type="module">
+import {createLoader,write,draw,measure} from './lib/hanzi.js';
+import {writeXing} from './lib/xing.js';
+
+const DEFAULT='永之不以人天日月山水心和清流有年自生其也';
+const loader=createLoader({baseUrl:'data/'});
+const $=id=>document.getElementById(id);
+const state={run:0.75,speed:0.55,seed:3,kai:true,chars:DEFAULT};
+const KEY='hanzi-xing-ref:';
+const refOf=ch=>{try{return localStorage.getItem(KEY+ch)}catch{return null}};
+const setRef=(ch,url)=>{try{url?localStorage.setItem(KEY+ch,url):localStorage.removeItem(KEY+ch)}catch(e){alert('浏览器存不下更多图片了，可以先删掉几张。')}};
+
+const NAMES={thread:'连',merge:'合',flick:'断'};
+function paint(cv,g){
+  const dpr=Math.min(3,window.devicePixelRatio||1),px=Math.round(cv.clientWidth*dpr)||200;
+  if(cv.width!==px){cv.width=px;cv.height=px}
+  const ctx=cv.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,px,px);
+  if(!g)return;
+  // centre the ink; a character whose strokes reach far out is drawn a little smaller
+  const b=measure(g),size=px*0.86*Math.min(1,250/Math.max(b.w,b.h,1)),k=size/256;
+  draw(ctx,g,{x:px/2-(b.x0+b.x1)/2*k,y:px/2-(b.y0+b.y1)/2*k,size});
+}
+function refCell(ch){
+  const d=document.createElement('div');d.className='cell ref';
+  const url=refOf(ch);
+  if(url){d.classList.add('has');const im=new Image();im.src=url;im.alt=`参考：${ch}`;d.append(im);
+    const x=document.createElement('button');x.className='x';x.textContent='×';x.title='删掉这张参考图';x.onclick=e=>{e.stopPropagation();setRef(ch,null);render()};d.append(x)}
+  else{d.innerHTML='点这里<br>上传参考';d.onclick=()=>{one.dataset.ch=ch;one.click()}}
+  const t=document.createElement('span');t.className='tag';t.textContent='参考';d.append(t);
+  return d;
+}
+let turn=0;
+async function render(){
+  const me=++turn,grid=$('grid');
+  const chars=[...state.chars].filter(c=>c.trim()).slice(0,40);
+  const all=await loader.loadMany(chars.join(''));
+  if(me!==turn)return;            // a newer render has started while the data loaded
+  grid.innerHTML='';
+  chars.forEach((ch,i)=>{
+    const card=document.createElement('div');card.className='card';
+    card.innerHTML=`<h3><b>${ch}</b><span></span></h3>`;
+    const trio=document.createElement('div');trio.className='trio'+(state.kai?'':' two');
+    const cells=[];
+    const mk=tag=>{const c=document.createElement('div');c.className='cell';const cv=document.createElement('canvas');c.append(cv);const t=document.createElement('span');t.className='tag';t.textContent=tag;c.append(t);trio.append(c);cells.push(cv);return cv};
+    const kcv=state.kai?mk('楷书'):null,xcv=mk('行书规则');
+    trio.append(refCell(ch));card.append(trio);
+    const links=document.createElement('div');links.className='links';card.append(links);
+    grid.append(card);
+    const s=all[i];
+    if(!s){links.textContent='字库里没有这个字';return}
+    requestAnimationFrame(()=>{
+      if(kcv)paint(kcv,write(s,{seed:state.seed,hand:5,style:'junyi',speed:state.speed}));
+      const g=writeXing(s,{seed:state.seed,hand:5,run:state.run,speed:state.speed});
+      paint(xcv,g);
+      links.textContent=g.links.slice(0,-1).map(l=>NAMES[l]||'停').join(' ');
+    });
+  });
+}
+const one=$('one');
+one.onchange=async()=>{const f=one.files[0],ch=one.dataset.ch;one.value='';if(!f||!ch)return;
+  const img=await loadImage(f);setRef(ch,shrink(img,0,0,img.naturalWidth,img.naturalHeight));render()};
+function loadImage(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=u})}
+/* a square, at most 320 px, kept as JPEG so localStorage holds twenty of them */
+function shrink(img,x,y,w,h){
+  const side=Math.max(w,h),n=Math.min(320,Math.round(side)),c=document.createElement('canvas');c.width=c.height=n;
+  const g=c.getContext('2d');g.fillStyle='#fbf8ef';g.fillRect(0,0,n,n);
+  const k=n/side;g.drawImage(img,x,y,w,h,(n-w*k)/2,(n-h*k)/2,w*k,h*k);
+  return c.toDataURL('image/jpeg',0.86);
+}
+$('run').oninput=e=>{state.run=+e.target.value;$('runV').textContent=state.run.toFixed(2);render()};
+$('speed').oninput=e=>{state.speed=+e.target.value;render()};
+$('again').onclick=()=>{state.seed=(Math.random()*1e9)|0;render()};
+$('kai').onclick=e=>{state.kai=!state.kai;e.target.classList.toggle('on',state.kai);render()};
+$('chars').onchange=e=>{state.chars=e.target.value.trim()||DEFAULT;render()};
+
+/* ---------- framing characters on a copybook page ---------- */
+const cr={img:null,zoom:1,box:null,cur:null};
+const cc=$('cropCanvas'),cx=cc.getContext('2d');
+function chips(){const el=$('chips');el.innerHTML='';
+  [...state.chars].filter(c=>c.trim()).forEach(ch=>{const b=document.createElement('button');b.textContent=ch;if(refOf(ch))b.classList.add('done');if(ch===cr.cur)b.classList.add('cur');b.onclick=()=>{cr.cur=ch;chips();useOK()};el.append(b)})}
+function drawCrop(){
+  if(!cr.img){cc.width=cc.height=10;return}
+  const w=Math.round(cr.img.naturalWidth*cr.zoom),h=Math.round(cr.img.naturalHeight*cr.zoom);
+  if(cc.width!==w||cc.height!==h){cc.width=w;cc.height=h}
+  cx.drawImage(cr.img,0,0,w,h);
+  if(cr.box){const[a,b,c,d]=cr.box.map(v=>v*cr.zoom);cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(0,0,w,h);cx.drawImage(cr.img,a/cr.zoom,b/cr.zoom,c/cr.zoom,d/cr.zoom,a,b,c,d);cx.strokeStyle='#e8553a';cx.lineWidth=2;cx.strokeRect(a,b,c,d)}
+}
+const useOK=()=>{$('cropUse').disabled=!(cr.img&&cr.box&&cr.cur&&cr.box[2]>4&&cr.box[3]>4)};
+$('crop').onclick=()=>{$('cropper').classList.add('open');chips();drawCrop()};
+$('cropClose').onclick=()=>{$('cropper').classList.remove('open');render()};
+$('page').onchange=async e=>{const f=e.target.files[0];if(!f)return;cr.img=await loadImage(f);cr.box=null;
+  cr.zoom=Math.min(1,($('cropWrap').clientWidth||600)/cr.img.naturalWidth);$('zoom').value=cr.zoom;drawCrop();useOK()};
+$('zoom').oninput=e=>{cr.zoom=+e.target.value;drawCrop()};
+let drag=null;
+const at=e=>{const r=cc.getBoundingClientRect();return[(e.clientX-r.left)/cr.zoom,(e.clientY-r.top)/cr.zoom]};
+cc.addEventListener('pointerdown',e=>{if(!cr.img)return;drag=at(e);cc.setPointerCapture(e.pointerId);cr.box=[...drag,0,0];e.preventDefault()});
+cc.addEventListener('pointermove',e=>{if(!drag)return;const p=at(e);cr.box=[Math.min(drag[0],p[0]),Math.min(drag[1],p[1]),Math.abs(p[0]-drag[0]),Math.abs(p[1]-drag[1])];drawCrop()});
+cc.addEventListener('pointerup',()=>{drag=null;useOK()});
+$('cropUse').onclick=()=>{if($('cropUse').disabled)return;const[a,b,c,d]=cr.box;setRef(cr.cur,shrink(cr.img,a,b,c,d));
+  // go on to the next character without a reference
+  const list=[...state.chars].filter(ch=>ch.trim()),next=list.find(ch=>!refOf(ch));cr.cur=next||cr.cur;cr.box=null;chips();drawCrop();useOK()};
+
+let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(render,200)});
+render();
+</script>
+</body>
+</html>

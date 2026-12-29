@@ -305,3 +305,28 @@ test('tracing: a picture of a brush character comes back as movements in the 256
   assert.equal(join([[[0, 0], [10, 0], [20, 0]], [[24, 0], [34, 0], [44, 0]]], 8).length, 1);
   assert.equal(join([[[0, 0], [10, 0], [20, 0]], [[80, 0], [90, 0], [99, 0]]], 8).length, 2);
 });
+
+test('running script (行书 trial): links, same result for the same seed, stays in the box', async () => {
+  const { writeXing } = await import('../public/lib/xing.js');
+  const loader = createLoader({ fetchChunk: async (i) => JSON.parse(await readFile(new URL(`d${String(i).padStart(2, '0')}.json`, dataDir), 'utf8')) });
+  const chars = '永之不以人天日月山水心和清流有年自生其也';
+  let linked = 0;
+  for (const ch of chars) {
+    const s = await loader.load(ch);
+    const g = writeXing(s, { seed: 3, hand: 5 });
+    assert.equal(g.strokes.length, s.length, ch);
+    assert.equal(g.links.length, s.length, ch);
+    assert.equal(g.links.at(-1), null, ch);
+    assert.ok(g.links.every((l) => l === null || ['thread', 'merge', 'flick'].includes(l)), ch);
+    assert.ok(g.box.x0 > -40 && g.box.x1 < 296 && g.box.y0 > -40 && g.box.y1 < 296, ch);
+    assert.deepEqual(g.box, writeXing(s, { seed: 3, hand: 5 }).box, ch);
+    linked += g.links.filter((l) => l === 'thread' || l === 'merge').length;
+  }
+  assert.ok(linked >= 15, `links ${linked}`);
+  // the three dots of 氵 run together
+  const qing = writeXing(await loader.load('清'), { seed: 3, hand: 5 });
+  assert.equal(qing.links[0], 'merge');
+  // run 0 keeps strokes apart where the rules would join them
+  const quiet = writeXing(await loader.load('清'), { seed: 3, hand: 5, run: 0 });
+  assert.ok(quiet.links.filter((l) => l === 'merge').length <= qing.links.filter((l) => l === 'merge').length);
+});
