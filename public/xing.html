@@ -142,10 +142,10 @@ function refCell(ch){
   if(url){d.classList.add('has');const im=new Image();im.src=url;im.alt=`参考：${ch}`;d.append(im);
     const x=document.createElement('button');x.className='x';x.textContent='×';x.title='删掉这张参考图';x.onclick=e=>{e.stopPropagation();setRef(ch,null);render()};d.append(x);d.append(t)}
   else{
-    // a picture that comes with the page (refs/字.jpg), if there is one; tap it to use your own instead
+    // a picture that comes with the page (refs/u + code point + .jpg), if there is one; tap it to use your own instead
     const im=new Image();im.alt=`参考：${ch}`;
     im.onload=()=>{d.classList.add('has');d.innerHTML='';d.append(im);t.textContent='赵孟頫《洛神赋》';d.append(t);d.onclick=()=>{one.dataset.ch=ch;one.click()}};
-    im.onerror=ask;ask();im.src=`refs/${encodeURIComponent(ch)}.jpg`;
+    im.onerror=ask;ask();im.src=`refs/u${ch.codePointAt(0).toString(16)}.jpg`;
   }
   return d;
 }
