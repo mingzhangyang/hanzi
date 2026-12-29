@@ -335,6 +335,11 @@ test('running script traced from a copybook goes to the same brush', async () =>
   const { writeXingTraced } = await import('../public/lib/xing.js');
   const xing = JSON.parse(await readFile(new URL('xing/traced.json', dataDir), 'utf8'));
   assert.ok(Object.keys(xing).every((k) => k.startsWith('_') || Array.isArray(xing[k])));
+  for (const ch of '永之不以人神日月山水心和清流有年自生其也') {
+    const g = writeXingTraced(xing[ch], { seed: 3, hand: 5 });
+    assert.equal(g.strokes.length, xing[ch].length, ch);
+    assert.ok(g.box.x0 > -40 && g.box.x1 < 296 && g.box.y0 > -40 && g.box.y1 < 296, ch);
+  }
   // the format is the cursive one, so a cursive skeleton stands in for a traced one here
   const data = JSON.parse(await readFile(new URL('cursive/trial.json', dataDir), 'utf8'));
   const g = writeXingTraced(data['人'], { seed: 3, hand: 5 });

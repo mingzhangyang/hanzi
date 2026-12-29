@@ -84,7 +84,7 @@
     </ol>
     <p>每格下面的小字按笔顺列出每两笔之间怎么走：“连”是牵丝，“合”是合笔，“断”是笔断意连，“停”是真的停笔。</p>
   </details>
-  <div class="legend"><span>每格：楷书引擎 · 行书规则版 · 描帖版 · 参考字帖</span><label>换字 <input type="text" id="chars" maxlength="40" placeholder="永之不以人天日月山水心和清流有年自生其也"></label></div>
+  <div class="legend"><span>每格：楷书引擎 · 行书规则版 · 描帖版 · 参考字帖</span><label>换字 <input type="text" id="chars" maxlength="40" placeholder="永之不以人神日月山水心和清流有年自生其也"></label></div>
   <p id="note" class="links" role="status"></p>
   <div class="grid" id="grid"></div>
 </main>
@@ -108,7 +108,7 @@
 import {createLoader,write,draw,measure} from './lib/hanzi.js';
 import {writeXing,writeXingTraced} from './lib/xing.js';
 
-const DEFAULT='永之不以人天日月山水心和清流有年自生其也';
+const DEFAULT='永之不以人神日月山水心和清流有年自生其也';
 const loader=createLoader({baseUrl:'data/'});
 const $=id=>document.getElementById(id);
 const state={run:0.75,speed:0.55,seed:3,kai:true,chars:DEFAULT};
@@ -137,11 +137,16 @@ function paint(cv,g){
 }
 function refCell(ch){
   const d=document.createElement('div');d.className='cell ref';
-  const url=refOf(ch);
+  const url=refOf(ch),t=document.createElement('span');t.className='tag';t.textContent='参考';
+  const ask=()=>{d.innerHTML='点这里<br>上传参考';d.append(t);d.onclick=()=>{one.dataset.ch=ch;one.click()}};
   if(url){d.classList.add('has');const im=new Image();im.src=url;im.alt=`参考：${ch}`;d.append(im);
-    const x=document.createElement('button');x.className='x';x.textContent='×';x.title='删掉这张参考图';x.onclick=e=>{e.stopPropagation();setRef(ch,null);render()};d.append(x)}
-  else{d.innerHTML='点这里<br>上传参考';d.onclick=()=>{one.dataset.ch=ch;one.click()}}
-  const t=document.createElement('span');t.className='tag';t.textContent='参考';d.append(t);
+    const x=document.createElement('button');x.className='x';x.textContent='×';x.title='删掉这张参考图';x.onclick=e=>{e.stopPropagation();setRef(ch,null);render()};d.append(x);d.append(t)}
+  else{
+    // a picture that comes with the page (refs/字.jpg), if there is one; tap it to use your own instead
+    const im=new Image();im.alt=`参考：${ch}`;
+    im.onload=()=>{d.classList.add('has');d.innerHTML='';d.append(im);t.textContent='赵孟頫《洛神赋》';d.append(t);d.onclick=()=>{one.dataset.ch=ch;one.click()}};
+    im.onerror=ask;ask();im.src=`refs/${encodeURIComponent(ch)}.jpg`;
+  }
   return d;
 }
 let turn=0;
