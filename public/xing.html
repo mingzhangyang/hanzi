@@ -10,8 +10,8 @@
   :root{--ink:#1a1714;--paper:#f7f2e6;--card:#fffdf8;--line:#d9cfbb;--muted:#7a6d5c;--accent:#9b3a26}
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
-  body{margin:0;font:15px/1.6 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;color:var(--ink);background:var(--paper);padding-bottom:env(safe-area-inset-bottom)}
-  header{padding:14px 16px 2px;max-width:1100px;margin:0 auto}
+  body{margin:0;color-scheme:light;font:15px/1.6 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;color:var(--ink);background:var(--paper);padding-bottom:env(safe-area-inset-bottom)}
+  header{padding:14px 16px 2px;padding-top:max(14px,env(safe-area-inset-top));max-width:1100px;margin:0 auto}
   h1{font-size:20px;margin:0}
   header p{margin:4px 0 0;color:var(--muted);font-size:13px}
   .bar{position:sticky;top:0;z-index:5;background:rgba(247,242,230,.94);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
@@ -82,6 +82,7 @@
     <p>每格下面的小字按笔顺列出每两笔之间怎么走：“连”是牵丝，“合”是合笔，“断”是笔断意连，“停”是真的停笔。</p>
   </details>
   <div class="legend"><span>每格：楷书引擎 · 行书规则版 · 参考字帖</span><label>换字 <input type="text" id="chars" maxlength="40" placeholder="永之不以人天日月山水心和清流有年自生其也"></label></div>
+  <p id="note" class="links" role="status"></p>
   <div class="grid" id="grid"></div>
 </main>
 
@@ -110,8 +111,9 @@ const $=id=>document.getElementById(id);
 const state={run:0.75,speed:0.55,seed:3,kai:true,chars:DEFAULT};
 const KEY='hanzi-xing-ref:';
 const refOf=ch=>{try{return localStorage.getItem(KEY+ch)}catch{return null}};
-const setRef=(ch,url)=>{try{url?localStorage.setItem(KEY+ch,url):localStorage.removeItem(KEY+ch)}catch(e){alert('浏览器存不下更多图片了，可以先删掉几张。')}};
+const setRef=(ch,url)=>{try{url?localStorage.setItem(KEY+ch,url):localStorage.removeItem(KEY+ch)}catch(e){note('浏览器存不下更多图片了，可以先删掉几张参考图。')}};
 
+const note=t=>{$('note').textContent=t};
 const NAMES={thread:'连',merge:'合',flick:'断'};
 function paint(cv,g){
   const dpr=Math.min(3,window.devicePixelRatio||1),px=Math.round(cv.clientWidth*dpr)||200;
@@ -205,5 +207,6 @@ $('cropUse').onclick=()=>{if($('cropUse').disabled)return;const[a,b,c,d]=cr.box;
 let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(render,200)});
 render();
 </script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
