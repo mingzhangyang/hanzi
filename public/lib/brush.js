@@ -17,7 +17,7 @@ const quad=(a,b,c,t)=>{const u=1-t;return[0,1].map(i=>u*u*a[i]+2*u*t*b[i]+t*t*c[
 const short=(L,b)=>smooth(b*1.2,b*7,L);          // a short horizontal has no room for a full ending
 
 /* One stroke. S: style, R: half width of a vertical stroke, cue: how it is entered and left. */
-function trace(s,S,o,R,cue,r){
+export function trace(s,S,o,R,cue,r){
   const pts=[],segs=s.segs,wob=noise2((r()*1e9)|0),rough=0.025+0.05*o.mess;
   const base=d=>R*(S.heng+(1-S.heng)*Math.pow(Math.abs(d[1]),0.85));
   let run=0;
